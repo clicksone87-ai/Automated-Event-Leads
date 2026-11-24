@@ -1,0 +1,15 @@
+Subject: Design per $event_title
+
+Ciao team di $organizer_name,
+
+ho scoperto $event_ref e ci piace molto quello che state preparando.
+
+Siamo un piccolo studio di design che aiuta gli organizzatori di eventi con $needs. Lavoriamo in tempi rapidi e manteniamo un'immagine coerente tra stampa e social.
+
+Vi sarebbe utile ricevere due o tre proposte veloci per la vostra prossima edizione? Senza costi né impegno.
+
+Un saluto,
+$sender_name
+
+--
+Ricevi questa email perché i tuoi contatti sono pubblicati per richieste relative agli eventi. Rispondi "cancellami" e non ti contatteremo più.

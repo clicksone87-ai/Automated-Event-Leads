@@ -1,0 +1,15 @@
+Subject: Design-Unterstützung für $event_title
+
+Hallo $organizer_name-Team,
+
+ich bin auf $event_ref gestoßen und finde toll, was ihr da auf die Beine stellt.
+
+Wir sind ein kleines Designstudio und unterstützen Veranstalter bei $needs. Wir liefern schnell und sorgen für einen einheitlichen Auftritt in Print und Social Media.
+
+Wäre es hilfreich, wenn ich euch zwei, drei schnelle Entwürfe für eure nächste Ausgabe schicke? Kostenlos und unverbindlich.
+
+Viele Grüße
+$sender_name
+
+--
+Du erhältst diese E-Mail, weil deine Kontaktdaten für Veranstaltungsanfragen veröffentlicht sind. Antworte mit „Abmelden“ und wir melden uns nicht mehr.

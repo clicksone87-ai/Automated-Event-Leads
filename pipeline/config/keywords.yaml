@@ -1,0 +1,48 @@
+# Search keywords per language. Every country in countries.yaml is queried with the
+# keywords of each of its `langs`, so total queries = sum(countries x langs x keywords).
+# Keep lists short: each keyword multiplies paid API calls (SerpAPI) per country.
+# TODO: A/B keyword sets and track lead yield per keyword (events.keyword column).
+
+keywords:
+  en:
+    - conference
+    - music festival
+    - trade show
+    - meetup
+    - workshop
+    - party
+  es:
+    - congreso
+    - festival de música
+    - feria
+    - encuentro
+    - taller
+    - fiesta
+  pt:
+    - congresso
+    - festival de música
+    - feira
+    - encontro
+    - workshop
+    - festa
+  de:
+    - Konferenz
+    - Musikfestival
+    - Messe
+    - Meetup
+    - Workshop
+    - Party
+  fr:
+    - conférence
+    - festival de musique
+    - salon
+    - meetup
+    - atelier
+    - soirée
+  it:
+    - conferenza
+    - festival musicale
+    - fiera
+    - meetup
+    - workshop
+    - festa

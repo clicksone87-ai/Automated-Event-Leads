@@ -1,0 +1,87 @@
+# Daily collection run at 02:00 UTC against the production database (Supabase).
+# Every secret is optional except DATABASE_URL; missing integrations are skipped with a warning.
+# Required repo secrets: DATABASE_URL (+ whichever of the keys below you use).
+# TODO: add a weekly "full sweep" schedule with a larger --max-queries.
+# TODO: upload the run summary as a job summary ($GITHUB_STEP_SUMMARY).
+name: Daily collect
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+    inputs:
+      collectors:
+        description: "Comma-separated collectors (blank = COLLECTORS variable)"
+        required: false
+      countries:
+        description: "Comma-separated ISO2 codes (blank = all in countries.yaml)"
+        required: false
+      max_queries:
+        description: "Cap on (country, keyword, lang) queries"
+        required: false
+
+concurrency:
+  group: daily-collect
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment: production
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      COLLECTORS: ${{ vars.COLLECTORS || 'serpapi_google' }}
+      HTTP_USER_AGENT: ${{ vars.HTTP_USER_AGENT || 'event-leads/0.1' }}
+      REDDIT_CLIENT_ID: ${{ secrets.REDDIT_CLIENT_ID }}
+      REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
+      REDDIT_USER_AGENT: ${{ secrets.REDDIT_USER_AGENT }}
+      SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+      EVENTBRITE_TOKEN: ${{ secrets.EVENTBRITE_TOKEN }}
+      HUNTER_KEY: ${{ secrets.HUNTER_KEY }}
+      APOLLO_KEY: ${{ secrets.APOLLO_KEY }}
+      GMAIL_CLIENT_ID: ${{ secrets.GMAIL_CLIENT_ID }}
+      GMAIL_CLIENT_SECRET: ${{ secrets.GMAIL_CLIENT_SECRET }}
+      GMAIL_REFRESH_TOKEN: ${{ secrets.GMAIL_REFRESH_TOKEN }}
+      GMAIL_SENDER: ${{ secrets.GMAIL_SENDER }}
+      GMAIL_SENDER_NAME: ${{ secrets.GMAIL_SENDER_NAME }}
+      SHEETS_CLIENT_ID: ${{ secrets.SHEETS_CLIENT_ID }}
+      SHEETS_CLIENT_SECRET: ${{ secrets.SHEETS_CLIENT_SECRET }}
+      SHEETS_REFRESH_TOKEN: ${{ secrets.SHEETS_REFRESH_TOKEN }}
+      SHEETS_SPREADSHEET_ID: ${{ secrets.SHEETS_SPREADSHEET_ID }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      ALERT_EMAIL_FROM: ${{ secrets.ALERT_EMAIL_FROM }}
+      ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: pipeline/uv.lock
+      - name: Install
+        run: uv sync --project pipeline --locked --no-dev
+      - name: Playwright fallback (only if enabled)
+        if: vars.ENABLE_BROWSER_FALLBACK == 'true'
+        run: |
+          uv sync --project pipeline --locked --no-dev --extra browser
+          uv run --project pipeline playwright install --with-deps chromium
+      - name: Migrate
+        run: uv run --project pipeline alembic -c pipeline/alembic.ini upgrade head
+      - name: Run pipeline
+        env:
+          IN_COLLECTORS: ${{ inputs.collectors }}
+          IN_COUNTRIES: ${{ inputs.countries }}
+          IN_MAX_QUERIES: ${{ inputs.max_queries }}
+          BROWSER: ${{ vars.ENABLE_BROWSER_FALLBACK == 'true' && '--browser-fallback' || '' }}
+        run: |
+          args=(--trigger cron)
+          [ -n "$IN_COLLECTORS" ] && args+=(--collectors "$IN_COLLECTORS")
+          [ -n "$IN_COUNTRIES" ] && args+=(--countries "$IN_COUNTRIES")
+          [ -n "$IN_MAX_QUERIES" ] && args+=(--max-queries "$IN_MAX_QUERIES")
+          [ -n "$BROWSER" ] && args+=("$BROWSER")
+          uv run --project pipeline python -m pipeline.run "${args[@]}"

@@ -1,0 +1,15 @@
+Subject: Design para $event_title
+
+Olá, equipe $organizer_name!
+
+Conheci o evento $event_ref e gostamos muito do que vocês estão preparando.
+
+Somos um pequeno estúdio de design que ajuda organizadores de eventos com $needs. Entregamos rápido e mantemos a identidade visual consistente no impresso e nas redes sociais.
+
+Seria útil se eu enviasse duas ou três propostas rápidas para a próxima edição? Sem custo e sem compromisso.
+
+Abraços,
+$sender_name
+
+--
+Você está recebendo este e-mail porque seus dados de contato estão publicados para assuntos de eventos. Responda "descadastrar" e não entraremos mais em contato.

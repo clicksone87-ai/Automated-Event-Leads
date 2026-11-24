@@ -1,0 +1,79 @@
+# Local dev stack: postgres -> one-shot pipeline (mock collector) -> api -> dashboard.
+#   docker compose up --build        # full stack, end to end, no secrets required
+#   docker compose up pipeline       # re-run the pipeline against the running db
+# Host ports are overridable if something else already uses them, e.g.
+#   POSTGRES_PORT=55432 API_PORT=18000 DASHBOARD_PORT=13000 docker compose up --build
+# TODO: add a `pipeline-live` profile that uses real collectors from .env
+# TODO: add pgadmin/adminer under a `tools` profile if a DB UI is wanted
+
+name: event-leads
+
+x-db-url: &db-url postgresql+psycopg://${POSTGRES_USER:-eventleads}:${POSTGRES_PASSWORD:-eventleads}@db:5432/${POSTGRES_DB:-eventleads}
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-eventleads}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-eventleads}
+      POSTGRES_DB: ${POSTGRES_DB:-eventleads}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  pipeline:
+    build:
+      context: .
+      dockerfile: pipeline/Dockerfile
+    environment:
+      DATABASE_URL: *db-url
+      COLLECTORS: mock
+    command: >
+      sh -c "alembic -c pipeline/alembic.ini upgrade head &&
+             python -m pipeline.run --mock --trigger docker"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    environment:
+      DATABASE_URL: *db-url
+      API_CORS_ORIGINS: http://localhost:${DASHBOARD_PORT:-3000}
+      API_TOKEN: ${API_TOKEN:-}
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      pipeline:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  dashboard:
+    build:
+      context: ./dashboard
+    environment:
+      API_URL: http://api:8000
+      API_TOKEN: ${API_TOKEN:-}
+    ports:
+      - "${DASHBOARD_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:

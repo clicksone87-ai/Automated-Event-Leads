@@ -1,0 +1,88 @@
+# Lint + tests for every push / PR: ruff + pytest (pipeline, api), eslint + tsc (dashboard),
+# and a docker compose smoke test of the whole stack with the mock collector.
+# TODO: run api tests against a Postgres service container as well as SQLite.
+# TODO: cache Docker layers (docker/build-push-action + gha cache) if the smoke job gets slow.
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: python (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [pipeline, api]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: "${{ matrix.project }}/uv.lock"
+      - name: Install
+        run: uv sync --project ${{ matrix.project }} --locked
+      - name: Ruff lint
+        run: uv run --project ${{ matrix.project }} ruff check ${{ matrix.project }}
+      - name: Ruff format
+        run: uv run --project ${{ matrix.project }} ruff format --check ${{ matrix.project }}
+      - name: Pytest
+        working-directory: ${{ matrix.project }}
+        run: uv run pytest -q
+
+  dashboard:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+
+  compose-smoke:
+    needs: [python, dashboard]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start stack (mock pipeline)
+        run: docker compose up -d --build
+      - name: Wait for API and dashboard
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:8000/health && curl -fsS -o /dev/null http://localhost:3000/; then
+              exit 0
+            fi
+            sleep 5
+          done
+          docker compose ps
+          docker compose logs --tail=100
+          exit 1
+      - name: API returns mock events
+        run: |
+          total=$(curl -fsS "http://localhost:8000/events?limit=1" | python3 -c "import json,sys; print(json.load(sys.stdin)['total'])")
+          echo "events: $total"
+          test "$total" -gt 0
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --tail=200
+      - name: Tear down
+        if: always()
+        run: docker compose down -v

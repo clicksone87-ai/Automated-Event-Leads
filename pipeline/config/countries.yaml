@@ -1,0 +1,44 @@
+# Markets to search, grouped by region. Keys are ISO-3166 alpha-2 codes.
+#   langs:   keyword languages to query in this country (must exist in keywords.yaml)
+#   aliases: other spellings used to resolve free-text addresses to this country
+# NOTE: quote "NO" - unquoted it is parsed as boolean false by YAML 1.1.
+# TODO: add/remove markets as the sales focus changes; Nordics + PL + CZ query in English only.
+# TODO: add "nl" keywords and switch NL/BE to Dutch once templates exist.
+
+regions:
+  Europe:
+    GB: {name: United Kingdom, langs: [en], aliases: [UK, Great Britain, England, Scotland, Wales, Reino Unido, Royaume-Uni, Vereinigtes Königreich, Regno Unito]}
+    IE: {name: Ireland, langs: [en], aliases: [Irlanda, Irlande, Irland, Éire]}
+    DE: {name: Germany, langs: [de], aliases: [Deutschland, Alemania, Alemanha, Allemagne, Germania]}
+    AT: {name: Austria, langs: [de], aliases: [Österreich, Autriche, Áustria]}
+    CH: {name: Switzerland, langs: [de, fr, it], aliases: [Schweiz, Suisse, Svizzera, Suiza, Suíça]}
+    FR: {name: France, langs: [fr], aliases: [Francia, França, Frankreich]}
+    BE: {name: Belgium, langs: [fr], aliases: [Belgique, België, Belgien, Bélgica, Belgio]}
+    NL: {name: Netherlands, langs: [en], aliases: [The Netherlands, Holland, Nederland, Países Bajos, Pays-Bas, Niederlande, Paesi Bassi, Holanda]}
+    LU: {name: Luxembourg, langs: [fr, de], aliases: [Luxemburg, Luxemburgo, Lussemburgo]}
+    ES: {name: Spain, langs: [es], aliases: [España, Espagne, Spanien, Spagna, Espanha]}
+    PT: {name: Portugal, langs: [pt], aliases: [Portogallo]}
+    IT: {name: Italy, langs: [it], aliases: [Italia, Italie, Italien, Itália]}
+    PL: {name: Poland, langs: [en], aliases: [Polska, Polonia, Pologne, Polen, Polônia]}
+    CZ: {name: Czechia, langs: [en], aliases: [Czech Republic, Česko, Chequia, Tchéquie, Tschechien, Repubblica Ceca]}
+    SE: {name: Sweden, langs: [en], aliases: [Sverige, Suecia, Suède, Schweden, Svezia, Suécia]}
+    DK: {name: Denmark, langs: [en], aliases: [Danmark, Dinamarca, Danemark, Dänemark, Danimarca]}
+    "NO": {name: Norway, langs: [en], aliases: [Norge, Noruega, Norvège, Norwegen, Norvegia]}
+    FI: {name: Finland, langs: [en], aliases: [Suomi, Finlandia, Finlande, Finnland, Finlândia]}
+
+  North America:
+    US: {name: United States, langs: [en], aliases: [USA, U.S., U.S.A., United States of America, Estados Unidos, États-Unis, Vereinigte Staaten, Stati Uniti, EE. UU., EUA]}
+    CA: {name: Canada, langs: [en, fr], aliases: [Canadá, Kanada]}
+    MX: {name: Mexico, langs: [es], aliases: [México, Mexique, Mexiko, Messico]}
+
+  South America:
+    BR: {name: Brazil, langs: [pt], aliases: [Brasil, Brésil, Brasilien, Brasile]}
+    AR: {name: Argentina, langs: [es], aliases: [Argentine, Argentinien]}
+    CL: {name: Chile, langs: [es], aliases: [Chili, Cile]}
+    CO: {name: Colombia, langs: [es], aliases: [Colombie, Kolumbien, Colômbia]}
+    PE: {name: Peru, langs: [es], aliases: [Perú, Pérou]}
+    UY: {name: Uruguay, langs: [es], aliases: [Uruguai]}
+    EC: {name: Ecuador, langs: [es], aliases: [Équateur, Equador]}
+    PY: {name: Paraguay, langs: [es], aliases: [Paraguai]}
+    BO: {name: Bolivia, langs: [es], aliases: [Bolivie, Bolivien, Bolívia]}
+    VE: {name: Venezuela, langs: [es], aliases: [Vénézuela]}

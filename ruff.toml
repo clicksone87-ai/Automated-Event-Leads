@@ -1,0 +1,15 @@
+# Shared ruff config for pipeline/ and api/.
+# TODO: enable "D" (pydocstyle) once public functions are documented.
+target-version = "py312"
+line-length = 100
+
+[lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+# RUF001-003: multilingual strings legitimately contain "ambiguous" unicode.
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[lint.isort]
+known-first-party = ["pipeline", "api"]
+
+[lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Path"]

@@ -1,0 +1,34 @@
+[project]
+name = "event-leads-pipeline"
+version = "0.1.0"
+description = "Collect, clean, enrich and score event-organiser leads."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "alembic>=1.13",
+    "beautifulsoup4>=4.12",
+    "httpx>=0.27",
+    "psycopg[binary]>=3.2",
+    "python-dateutil>=2.9",
+    "python-dotenv>=1.0",
+    "pyyaml>=6.0",
+    "rapidfuzz>=3.9",
+    "sqlalchemy>=2.0.30",
+]
+
+[project.optional-dependencies]
+# Fallback renderer for JS-only pages. After installing: `uv run playwright install chromium`
+browser = ["playwright>=1.48"]
+
+[dependency-groups]
+dev = ["pytest>=8.3", "ruff>=0.7"]
+
+[tool.uv]
+# The code is imported as the `pipeline` package from the repo root, not installed.
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".."]
+addopts = "-ra"
+# TODO: add pytest-cov and a coverage floor once collectors have recorded fixtures

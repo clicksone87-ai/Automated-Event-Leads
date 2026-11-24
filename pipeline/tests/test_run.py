@@ -1,0 +1,71 @@
+"""End-to-end orchestrator test with the mock collector on SQLite.
+
+TODO: a failure-path test (collector raising on every query -> error-rate alert).
+"""
+
+from __future__ import annotations
+
+from datetime import date
+
+from sqlalchemy import func, select
+
+from pipeline import alerts
+from pipeline.collectors.mock import MockCollector
+from pipeline.db.models import Event, Lead, LeadStatus, Organizer, Run, RunStatus
+from pipeline.run import RunOptions, build_queries, run_pipeline
+
+
+def _opts(today, **kw) -> RunOptions:
+    return RunOptions(mock=True, countries=["DE", "ES", "BR"], today=today, **kw)
+
+
+def test_build_queries_respects_filters():
+    queries = build_queries(RunOptions(countries=["CH"], langs=["fr"]))
+    assert (
+        queries and {q.lang for q in queries} == {"fr"} and {q.country for q in queries} == {"CH"}
+    )
+    assert len(build_queries(RunOptions(countries=["CH"], max_queries=2))) == 2
+
+
+def test_mock_run_end_to_end_and_idempotent(settings, session_factory, today):
+    collectors = [MockCollector(settings, today=today)]
+    stats = run_pipeline(
+        _opts(today), settings=settings, session_factory=session_factory, collectors=collectors
+    )
+    assert stats.collected > 0 and stats.clean > 0
+    assert stats.rejected["start_before_2018"] > 0
+    assert stats.duplicates > 0
+    assert stats.leads_scored > 0 and not stats.errors
+
+    with session_factory() as s:
+        n_events = s.scalar(select(func.count(Event.id)))
+        assert n_events == stats.events_new == stats.clean
+        assert s.scalar(select(func.count(Organizer.id))) == s.scalar(select(func.count(Lead.id)))
+        assert s.scalar(select(Run.status)) == RunStatus.SUCCESS
+        assert (
+            s.scalar(select(func.count(Event.id)).where(Event.start_date < date(2018, 1, 1))) == 0
+        )
+        # a human moves a lead forward...
+        lead = s.scalars(select(Lead)).first()
+        lead.status = LeadStatus.CONTACTED
+        s.commit()
+        lead_id = lead.id
+
+    stats2 = run_pipeline(
+        _opts(today),
+        settings=settings,
+        session_factory=session_factory,
+        collectors=[MockCollector(settings, today=today)],
+    )
+    assert stats2.events_new == 0
+    with session_factory() as s:
+        assert s.scalar(select(func.count(Event.id))) == n_events
+        assert s.get(Lead, lead_id).status == LeadStatus.CONTACTED  # never overwritten
+        assert s.scalar(select(func.count(Run.id))) == 2
+
+
+def test_alert_rules():
+    assert alerts.evaluate(collected=0, attempts=5, errors=0, threshold=0.3)
+    assert alerts.evaluate(collected=10, attempts=10, errors=4, threshold=0.3)
+    assert not alerts.evaluate(collected=10, attempts=10, errors=1, threshold=0.3)
+    assert alerts.evaluate(collected=10, attempts=10, errors=0, threshold=0.3, failed=True)

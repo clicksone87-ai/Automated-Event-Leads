@@ -1,0 +1,5 @@
+# Keep LF everywhere (Docker, CI and shell scripts break on CRLF), regardless of core.autocrlf.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary

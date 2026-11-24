@@ -1,0 +1,199 @@
+// Organizers ranked by lead score, with needs, contacts and an inline status update.
+// TODO: organizer detail drawer (events list, score breakdown, notes editor).
+import Link from "next/link";
+
+import { Filters } from "@/components/Filters";
+import { api, LEAD_STATUSES, pickParams, toQueryString } from "@/lib/api";
+import { formatDate, humanize, nf } from "@/lib/format";
+
+import { updateLeadStatus } from "./actions";
+
+export const dynamic = "force-dynamic";
+
+const PARAMS = ["q", "country", "status", "has_email", "sort", "order", "offset"] as const;
+
+export default async function OrganizersPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = pickParams(await searchParams, PARAMS);
+  const [page, facets] = await Promise.all([
+    api.organizers({ ...params, limit: "50" }),
+    api.facets(),
+  ]);
+  const href = (changes: Record<string, string | undefined>) =>
+    `/organizers${toQueryString({ ...params, ...changes })}`;
+  const to = Math.min(page.offset + page.limit, page.total);
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h1 className="text-xl font-semibold tracking-tight">Organizers</h1>
+        <p className="text-sm text-ink-2">
+          {nf.format(page.total)} organizers. Draft emails are created in Gmail for review and are
+          never sent automatically.
+        </p>
+      </div>
+      <Filters
+        action="/organizers"
+        values={params}
+        fields={[
+          { name: "q", label: "Search", type: "search", placeholder: "Organizer name" },
+          {
+            name: "country",
+            label: "Country",
+            type: "select",
+            options: facets.countries.map((c) => ({ value: c, label: c })),
+          },
+          {
+            name: "status",
+            label: "Lead status",
+            type: "select",
+            options: LEAD_STATUSES.map((s) => ({ value: s, label: humanize(s) })),
+          },
+          {
+            name: "has_email",
+            label: "Email",
+            type: "select",
+            options: [
+              { value: "true", label: "Has email" },
+              { value: "false", label: "No email" },
+            ],
+          },
+          {
+            name: "sort",
+            label: "Sort by",
+            type: "select",
+            options: [
+              { value: "score", label: "Score" },
+              { value: "events", label: "Events" },
+              { value: "next_event", label: "Next event" },
+              { value: "name", label: "Name" },
+            ],
+          },
+        ]}
+      />
+
+      <div className="overflow-hidden rounded-lg border border-line bg-surface">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[980px] text-sm">
+            <thead className="border-b border-line text-left text-xs text-ink-2">
+              <tr>
+                <th scope="col" className="px-3 py-2 font-medium">Organizer</th>
+                <th scope="col" className="px-3 py-2 font-medium">Country</th>
+                <th scope="col" className="px-3 py-2 text-right font-medium">Events</th>
+                <th scope="col" className="px-3 py-2 font-medium">Next event</th>
+                <th scope="col" className="px-3 py-2 text-right font-medium">Score</th>
+                <th scope="col" className="px-3 py-2 font-medium">Needs</th>
+                <th scope="col" className="px-3 py-2 font-medium">Contact</th>
+                <th scope="col" className="px-3 py-2 font-medium">Lead status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {page.items.map((o) => (
+                <tr key={o.id} className="border-b border-line last:border-0 hover:bg-surface-2">
+                  <td className="max-w-[260px] px-3 py-2">
+                    <div className="truncate font-medium">{o.name}</div>
+                    {o.website ? (
+                      <a
+                        href={o.website}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="block truncate text-xs text-ink-2 hover:underline"
+                      >
+                        {o.domain ?? o.website}
+                      </a>
+                    ) : (
+                      <span className="text-xs text-muted">No website</span>
+                    )}
+                  </td>
+                  <td className="px-3 py-2">{o.country}</td>
+                  <td className="tabular px-3 py-2 text-right">{nf.format(o.event_count)}</td>
+                  <td className="tabular whitespace-nowrap px-3 py-2">
+                    {o.next_event_date ? formatDate(o.next_event_date) : "–"}
+                  </td>
+                  <td className="tabular px-3 py-2 text-right font-medium">
+                    {o.lead ? Math.round(o.lead.score) : "–"}
+                  </td>
+                  <td className="px-3 py-2">
+                    <div className="flex flex-wrap gap-1">
+                      {(o.lead?.needs ?? []).map((n) => (
+                        <span key={n} className="rounded bg-surface-2 px-1.5 py-0.5 text-xs text-ink-2">
+                          {humanize(n)}
+                        </span>
+                      ))}
+                    </div>
+                  </td>
+                  <td className="max-w-[200px] truncate px-3 py-2 text-ink-2">
+                    {o.emails[0] ?? "–"}
+                    {o.lead?.gmail_draft_id ? (
+                      <span className="ml-1 text-xs text-muted">(draft ready)</span>
+                    ) : null}
+                  </td>
+                  <td className="px-3 py-2">
+                    {o.lead ? (
+                      <form action={updateLeadStatus} className="flex gap-1">
+                        <input type="hidden" name="leadId" value={o.lead.id} />
+                        <select
+                          name="status"
+                          defaultValue={o.lead.status}
+                          aria-label={`Lead status for ${o.name}`}
+                          className="h-8 rounded-md border border-line bg-surface px-1 text-sm"
+                        >
+                          {LEAD_STATUSES.map((s) => (
+                            <option key={s} value={s}>
+                              {humanize(s)}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="submit"
+                          className="h-8 rounded-md border border-line px-2 text-xs hover:bg-surface-2"
+                        >
+                          Save
+                        </button>
+                      </form>
+                    ) : (
+                      "–"
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {!page.items.length ? (
+                <tr>
+                  <td colSpan={8} className="px-3 py-10 text-center text-muted">
+                    No organizers match these filters.
+                  </td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        </div>
+        <div className="flex items-center justify-between border-t border-line px-3 py-2 text-sm text-ink-2">
+          <span className="tabular">
+            {nf.format(page.total ? page.offset + 1 : 0)}–{nf.format(to)} of {nf.format(page.total)}
+          </span>
+          <div className="flex gap-2">
+            {page.offset > 0 ? (
+              <Link
+                href={href({ offset: String(Math.max(0, page.offset - page.limit)) })}
+                className="rounded-md px-2 py-1 hover:bg-surface-2"
+              >
+                Previous
+              </Link>
+            ) : null}
+            {to < page.total ? (
+              <Link
+                href={href({ offset: String(page.offset + page.limit) })}
+                className="rounded-md px-2 py-1 hover:bg-surface-2"
+              >
+                Next
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

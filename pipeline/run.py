@@ -1,0 +1,386 @@
+"""Pipeline orchestrator.
+
+    collect -> clean (normalize + dedupe) -> enrich organisers -> upsert events/organizers
+            -> enrich contacts -> score -> upsert leads -> Gmail drafts -> Sheets -> alerts
+
+Contacts are looked up *after* the first upsert so known organisers aren't re-queried
+(and re-billed by Hunter) every day.
+
+Examples:
+    python -m pipeline.run --mock                       # no network, no secrets
+    python -m pipeline.run --countries DE,ES --max-queries 20
+    python -m pipeline.run --collectors serpapi_google --skip-drafts
+
+`--mock` forces the mock collector and disables every external call (enrichment, contacts,
+Gmail, Sheets). Alerts still go out if configured.
+
+TODO: --since / incremental mode per collector (store cursors in runs.stats).
+TODO: structured JSON logging for GitHub Actions log search.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import sys
+from collections import Counter
+from dataclasses import asdict, dataclass, field
+from datetime import UTC, date, datetime
+from typing import NamedTuple
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload, sessionmaker
+
+from pipeline import alerts
+from pipeline.cleaner.dedupe import dedupe_events
+from pipeline.cleaner.normalize import CleanEvent, normalize_events
+from pipeline.collectors import build_collectors
+from pipeline.collectors.base import Collector, HttpFetcher, RawEvent
+from pipeline.config import load_countries, load_keywords
+from pipeline.db.models import Organizer, Run, RunStatus
+from pipeline.db.repository import upsert_event, upsert_lead, upsert_organizer
+from pipeline.db.session import make_sessionmaker
+from pipeline.enricher.contacts import ContactFinder
+from pipeline.enricher.organizer import OrganizerEnricher
+from pipeline.scoring.lead_score import score_lead
+from pipeline.scoring.needs_tagger import tag_needs
+from pipeline.settings import Settings, get_settings
+
+log = logging.getLogger("pipeline.run")
+
+
+class Query(NamedTuple):
+    country: str
+    keyword: str
+    lang: str
+
+
+@dataclass
+class RunOptions:
+    mock: bool = False
+    collectors: list[str] | None = None
+    countries: list[str] | None = None
+    langs: list[str] | None = None
+    max_queries: int | None = None
+    enrich: bool = True
+    contacts: bool = True
+    drafts: bool = True
+    sheets: bool = True
+    alerts: bool = True
+    browser_fallback: bool = False
+    max_enrich: int = 200
+    max_contacts: int = 100
+    trigger: str = "manual"
+    today: date | None = None
+
+
+@dataclass
+class RunStats:
+    queries: int = 0
+    attempts: int = 0
+    collected: int = 0
+    rejected: Counter[str] = field(default_factory=Counter)
+    duplicates: int = 0
+    clean: int = 0
+    enriched: int = 0
+    events_new: int = 0
+    events_updated: int = 0
+    organizers: int = 0
+    contacts_found: int = 0
+    leads_scored: int = 0
+    drafts_created: int = 0
+    sheets_rows: int = 0
+    errors: list[str] = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        data = asdict(self)
+        data["rejected"] = dict(self.rejected)
+        data["error_count"] = len(data.pop("errors"))
+        return data
+
+
+# -- stages -------------------------------------------------------------------------------
+
+
+def build_queries(opts: RunOptions) -> list[Query]:
+    countries = load_countries()
+    keywords = load_keywords()
+    queries: list[Query] = []
+    for code in opts.countries or list(countries):
+        country = countries.get(code.upper())
+        if country is None:
+            log.warning("unknown country %s (not in countries.yaml)", code)
+            continue
+        for lang in country.langs:
+            if opts.langs and lang not in opts.langs:
+                continue
+            queries.extend(Query(country.code, kw, lang) for kw in keywords.get(lang, ()))
+    return queries[: opts.max_queries] if opts.max_queries else queries
+
+
+def collect(collectors: list[Collector], queries: list[Query], stats: RunStats) -> list[RawEvent]:
+    raws: list[RawEvent] = []
+    for collector in collectors:
+        found = 0
+        for q in queries:
+            stats.attempts += 1
+            try:
+                items = collector.fetch(q.country, q.keyword, q.lang)
+            except Exception as exc:  # one failing query must not stop the run
+                stats.errors.append(f"{collector.name} {q.country}/{q.lang}/{q.keyword}: {exc}")
+                log.warning("%s failed for %s: %s", collector.name, q, exc)
+                continue
+            raws.extend(items)
+            found += len(items)
+        log.info("collector %s: %d raw events from %d queries", collector.name, found, len(queries))
+    stats.collected = len(raws)
+    return raws
+
+
+def persist(session: Session, events: list[CleanEvent], run_id: int, stats: RunStats) -> set[int]:
+    """Upsert organizers + events. Returns ids of organizers touched in this run."""
+    touched: set[int] = set()
+    for event in events:
+        org = upsert_organizer(session, event)
+        if org is not None:
+            touched.add(org.id)
+        _, created = upsert_event(
+            session, event, organizer_id=org.id if org else None, run_id=run_id
+        )
+        if created:
+            stats.events_new += 1
+        else:
+            stats.events_updated += 1
+    session.flush()
+    stats.organizers = len(touched)
+    return touched
+
+
+def find_contacts(
+    session: Session, finder: ContactFinder, organizer_ids: set[int], stats: RunStats, limit: int
+) -> None:
+    """Look up contacts once per organiser with a website. TODO: re-check after 90 days."""
+    stmt = (
+        select(Organizer)
+        .where(
+            Organizer.id.in_(organizer_ids),
+            Organizer.website.is_not(None),
+            Organizer.contacts_checked_at.is_(None),
+        )
+        .limit(limit)
+    )
+    for org in session.scalars(stmt):
+        result = finder.find(org.website or "")
+        if result.emails:
+            org.emails = list(dict.fromkeys([*(org.emails or []), *result.emails]))
+            stats.contacts_found += 1
+        org.contact_page = result.contact_page or org.contact_page
+        org.contacts_checked_at = datetime.now(UTC)
+
+
+def score_organizers(
+    session: Session, organizer_ids: set[int], today: date, stats: RunStats
+) -> None:
+    """Score from *all* stored events of each organiser, not just this run's."""
+    stmt = (
+        select(Organizer)
+        .where(Organizer.id.in_(organizer_ids))
+        .options(selectinload(Organizer.events))
+    )
+    for org in session.scalars(stmt):
+        needs = tag_needs(org, org.events, today)
+        result = score_lead(org, org.events, needs, today)
+        upsert_lead(session, org, score=result.score, needs=needs, breakdown=result.breakdown)
+        stats.leads_scored += 1
+
+
+# -- orchestration ------------------------------------------------------------------------
+
+
+def run_pipeline(
+    opts: RunOptions,
+    *,
+    settings: Settings | None = None,
+    session_factory: sessionmaker[Session] | None = None,
+    collectors: list[Collector] | None = None,
+) -> RunStats:
+    settings = settings or get_settings()
+    session_factory = session_factory or make_sessionmaker(settings.database_url)
+    today = opts.today or date.today()
+    offline = opts.mock
+    stats = RunStats()
+
+    if collectors is None:
+        names = ["mock"] if opts.mock else (opts.collectors or list(settings.collectors))
+        collectors = build_collectors(names, settings)
+
+    http: HttpFetcher | None = None
+    failed = False
+    with session_factory() as session:
+        run = Run(
+            trigger=opts.trigger,
+            collectors=[c.name for c in collectors],
+            status=RunStatus.RUNNING,
+        )
+        session.add(run)
+        session.commit()
+        log.info("run %s started with collectors %s", run.id, run.collectors)
+
+        try:
+            queries = build_queries(opts)
+            stats.queries = len(queries)
+            raws = collect(collectors, queries, stats)
+
+            events, stats.rejected = normalize_events(raws, today=today)
+            events, stats.duplicates = dedupe_events(events)
+            stats.clean = len(events)
+
+            if opts.enrich and not offline:
+                http = HttpFetcher.from_settings(settings, browser_fallback=opts.browser_fallback)
+                enricher = OrganizerEnricher(http, max_pages=opts.max_enrich)
+                stats.enriched = enricher.enrich(events, today=today)
+
+            organizer_ids = persist(session, events, run.id, stats)
+            session.commit()
+
+            if opts.contacts and not offline and organizer_ids:
+                http = http or HttpFetcher.from_settings(settings)
+                finder = ContactFinder(http, settings.hunter_key, settings.apollo_key)
+                find_contacts(session, finder, organizer_ids, stats, opts.max_contacts)
+                session.commit()
+
+            score_organizers(session, organizer_ids, today, stats)
+            session.commit()
+
+            _run_integrations(session, settings, opts, stats, today)
+            run.status = RunStatus.SUCCESS
+        except Exception as exc:
+            failed = True
+            session.rollback()
+            run.status = RunStatus.FAILED
+            stats.errors.append(f"fatal: {type(exc).__name__}: {exc}")
+            log.exception("run %s failed", run.id)
+        finally:
+            if http is not None:
+                http.close()
+            for collector in collectors:
+                collector.close()
+            run.finished_at = datetime.now(UTC)
+            run.stats = stats.to_dict()
+            run.errors = stats.errors[:100]
+            run.error_count = len(stats.errors)
+            run.events_collected = stats.collected
+            run.events_upserted = stats.events_new + stats.events_updated
+            session.commit()
+
+        if opts.alerts:
+            messages = alerts.evaluate(
+                collected=stats.collected,
+                attempts=stats.attempts,
+                errors=len(stats.errors),
+                threshold=settings.alert_error_rate,
+                failed=failed,
+            )
+            alerts.send(messages, settings, run_id=run.id)
+
+    if failed:
+        raise RuntimeError(f"pipeline run failed: {stats.errors[-1]}")
+    return stats
+
+
+def _run_integrations(
+    session: Session, settings: Settings, opts: RunOptions, stats: RunStats, today: date
+) -> None:
+    """Gmail drafts + Sheets. Failures are recorded but do not fail the run."""
+    if opts.mock:
+        return
+    if opts.drafts and settings.gmail_enabled:
+        from pipeline.outreach.gmail_drafts import GmailDrafter, create_drafts_for_leads
+
+        try:
+            with GmailDrafter(settings) as drafter:
+                stats.drafts_created = create_drafts_for_leads(
+                    session, drafter, settings, today=today
+                )
+        except Exception as exc:
+            session.rollback()
+            stats.errors.append(f"gmail: {type(exc).__name__}: {exc}")
+            log.exception("gmail drafts failed")
+    elif opts.drafts:
+        log.info("gmail not configured; skipping drafts")
+
+    if opts.sheets and settings.sheets_enabled:
+        from pipeline.exports.sheets_sync import SheetsSync, lead_rows
+
+        sync = SheetsSync(settings)
+        try:
+            stats.sheets_rows = sync.push(lead_rows(session, today))
+        except Exception as exc:
+            stats.errors.append(f"sheets: {type(exc).__name__}: {exc}")
+            log.exception("sheets sync failed")
+        finally:
+            sync.close()
+
+
+# -- CLI ----------------------------------------------------------------------------------
+
+
+def _csv(value: str) -> list[str]:
+    return [v.strip() for v in value.split(",") if v.strip()]
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    p = argparse.ArgumentParser(prog="python -m pipeline.run", description=__doc__.split("\n")[0])
+    p.add_argument("--mock", action="store_true", help="mock collector, no external calls")
+    p.add_argument(
+        "--collectors", type=_csv, help="override COLLECTORS, e.g. serpapi_google,reddit"
+    )
+    p.add_argument("--countries", type=_csv, help="ISO2 codes, e.g. DE,ES,BR (default: all)")
+    p.add_argument("--langs", type=_csv, help="restrict keyword languages, e.g. en,es")
+    p.add_argument("--max-queries", type=int, help="cap (country, keyword, lang) queries")
+    p.add_argument("--skip-enrich", action="store_true")
+    p.add_argument("--skip-contacts", action="store_true")
+    p.add_argument("--skip-drafts", action="store_true")
+    p.add_argument("--skip-sheets", action="store_true")
+    p.add_argument("--no-alerts", action="store_true")
+    p.add_argument("--browser-fallback", action="store_true", help="use Playwright if installed")
+    p.add_argument("--trigger", default="manual", help="label stored on the run (cron, docker...)")
+    p.add_argument("--log-level", default="INFO")
+    return p.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    logging.basicConfig(
+        level=args.log_level.upper(),
+        format="%(asctime)s %(levelname)-7s %(name)s: %(message)s",
+    )
+    # httpx logs full URLs at INFO, and query strings can carry API keys.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+
+    opts = RunOptions(
+        mock=args.mock,
+        collectors=args.collectors,
+        countries=args.countries,
+        langs=args.langs,
+        max_queries=args.max_queries,
+        enrich=not args.skip_enrich,
+        contacts=not args.skip_contacts,
+        drafts=not args.skip_drafts,
+        sheets=not args.skip_sheets,
+        alerts=not args.no_alerts,
+        browser_fallback=args.browser_fallback,
+        trigger=args.trigger,
+    )
+    try:
+        stats = run_pipeline(opts)
+    except Exception:
+        log.error("pipeline run failed")
+        return 1
+    log.info("run finished: %s", json.dumps(stats.to_dict()))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
