@@ -115,9 +115,10 @@ def phones_from_html(html: str) -> list[str]:
         host = (parts.hostname or "").lower()
         if host in ("wa.me", "www.wa.me") and parts.path.strip("/"):
             candidates.append("+" + parts.path.strip("/").split("/")[0])
-        elif host.endswith("whatsapp.com"):
-            if phone := parse_qs(parts.query).get("phone", [None])[0]:
-                candidates.append("+" + phone.lstrip("+"))
+        elif host.endswith("whatsapp.com") and (
+            phone := parse_qs(parts.query).get("phone", [None])[0]
+        ):
+            candidates.append("+" + phone.lstrip("+"))
     text = soup.get_text(" ")
     candidates.extend(m.group(1) for m in PHONE_LABEL_RE.finditer(text))
     candidates.extend(m.group(1) for m in INTL_PHONE_RE.finditer(text))

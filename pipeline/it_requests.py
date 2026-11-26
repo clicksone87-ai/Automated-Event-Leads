@@ -127,11 +127,12 @@ SERVICES: dict[str, re.Pattern[str]] = {
     ),
     "branding": _words(
         "branding", "brand identity", "visual identity", "logo design", "rebrand(?:ing)?",
-        "identidad de marca", "identidade visual", "markenidentitat", "identite visuelle", "هوية بصرية",
+        "identidad de marca", "identidade visual", "markenidentitat", "identite visuelle",
+        "هوية بصرية",
     ),
     "ui_ux": _words(
-        r"ui\s*/?\s*ux", "ux design(?:er)?", "ui design(?:er)?", "user interface", "user experience",
-        "wireframes?", "prototypes?",
+        r"ui\s*/?\s*ux", "ux design(?:er)?", "ui design(?:er)?", "user interface",
+        "user experience", "wireframes?", "prototypes?",
     ),
     "presentation_design": _words(
         "presentation design(?:er)?", "pitch deck", "slide deck", "keynote slides?",
@@ -343,8 +344,12 @@ def link_organizer(session: Session, row: ServiceRequest) -> Organizer:
         )
         if org is None:
             org = Organizer(
-                name=name, normalized_name=key, country=row.country, socials={},
-                emails=[], phones=[],
+                name=name,
+                normalized_name=key,
+                country=row.country,
+                socials={},
+                emails=[],
+                phones=[],
             )
             session.add(org)
             session.flush()
