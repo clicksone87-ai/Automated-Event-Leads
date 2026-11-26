@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from typing import Any, ClassVar
 
+from pipeline.budget import BudgetExceeded
 from pipeline.collectors.base import Collector, CollectorError, HttpFetcher, RawEvent
 from pipeline.config import country_name
 
@@ -47,36 +48,51 @@ def google_organic(
     return data.get("organic_results") or []
 
 
+def event_link(item: dict[str, Any]) -> str | None:
+    """Top-level `link` (old responses) or the first ticket link. Often absent since 2026."""
+    tickets = item.get("ticket_info") or []
+    return item.get("link") or next((t["link"] for t in tickets if t.get("link")), None)
+
+
 class SerpApiGoogleCollector(Collector):
     name: ClassVar[str] = "serpapi_google"
     required_settings: ClassVar[tuple[str, ...]] = ("serpapi_key",)
-    max_pages: ClassVar[int] = 2
 
     def fetch(self, country: str, keyword: str, lang: str) -> list[RawEvent]:
         query = f"{keyword} {country_name(country)}"
         events: list[RawEvent] = []
-        for page in range(self.max_pages):
-            data = self.http.get_json(
-                SERPAPI_URL,
-                params={
-                    "engine": "google_events",
-                    "q": query,
-                    "hl": lang,
-                    "gl": gl_code(country),
-                    "start": page * 10,
-                    "api_key": self.settings.serpapi_key,
-                },
-            )
+        for page in range(max(1, self.settings.serpapi_max_pages)):
+            try:
+                data = self.http.get_json(
+                    SERPAPI_URL,
+                    params={
+                        "engine": "google_events",
+                        "q": query,
+                        "hl": lang,
+                        "gl": gl_code(country),
+                        "start": page * 10,
+                        "api_key": self.settings.serpapi_key,
+                    },
+                )
+            except BudgetExceeded:
+                if events:  # keep the pages already paid for
+                    break
+                raise
             if error := data.get("error"):
                 if NO_RESULTS in error:
                     break
                 raise CollectorError(f"serpapi: {error}")
             results = data.get("events_results") or []
-            events.extend(
+            parsed = [
                 self.parse(item, country, keyword, lang)
                 for item in results
-                if item.get("link") and item.get("title")
-            )
+                if event_link(item) and item.get("title")
+            ]
+            if results and not parsed:
+                raise CollectorError(
+                    f"serpapi: {len(results)} results but no event links; use serpapi_web"
+                )
+            events.extend(parsed)
             if len(results) < 10:
                 break
         return events
@@ -89,7 +105,7 @@ class SerpApiGoogleCollector(Collector):
         city = address[-1].split(",")[0].strip() if len(address) >= 2 else None
         return RawEvent(
             source="serpapi_google",
-            url=item["link"],
+            url=event_link(item) or "",
             title=item["title"],
             country=country,
             keyword=keyword,

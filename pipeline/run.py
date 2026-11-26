@@ -23,31 +23,42 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import random
 import sys
 from collections import Counter
-from dataclasses import asdict, dataclass, field
-from datetime import UTC, date, datetime
+from dataclasses import asdict, dataclass, field, replace
+from datetime import UTC, date, datetime, timedelta
 from typing import NamedTuple
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload, sessionmaker
 
 from pipeline import alerts
+from pipeline.budget import ApiBudget, BudgetExceeded
 from pipeline.cleaner.dedupe import dedupe_events
 from pipeline.cleaner.normalize import CleanEvent, normalize_events
 from pipeline.collectors import build_collectors
-from pipeline.collectors.base import Collector, HttpFetcher, RawEvent
-from pipeline.config import load_countries, load_keywords
+from pipeline.collectors.apify import ApifyFacebookCollector
+from pipeline.collectors.base import Collector, CollectorError, HttpFetcher, RawEvent
+from pipeline.config import active_countries, load_countries, load_keywords
 from pipeline.db.models import Organizer, Run, RunStatus
 from pipeline.db.repository import upsert_event, upsert_lead, upsert_organizer
 from pipeline.db.session import make_sessionmaker
+from pipeline.enricher import apollo
 from pipeline.enricher.contacts import ContactFinder
+from pipeline.enricher.facebook_events import enrich_facebook_events
 from pipeline.enricher.organizer import OrganizerEnricher
+from pipeline.it_requests import build_request_queries, find_requests
+from pipeline.outreach.do_not_contact import Blocklist
+from pipeline.privacy import allowed_emails
 from pipeline.scoring.lead_score import score_lead
 from pipeline.scoring.needs_tagger import tag_needs
+from pipeline.search import configured, daily_capacity
 from pipeline.settings import Settings, get_settings
 
 log = logging.getLogger("pipeline.run")
+
+CONTACT_MAX_AGE = timedelta(days=90)
 
 
 class Query(NamedTuple):
@@ -79,6 +90,7 @@ class RunOptions:
 class RunStats:
     queries: int = 0
     attempts: int = 0
+    budget_stops: int = 0
     collected: int = 0
     rejected: Counter[str] = field(default_factory=Counter)
     duplicates: int = 0
@@ -89,7 +101,14 @@ class RunStats:
     organizers: int = 0
     contacts_found: int = 0
     leads_scored: int = 0
+    facebook_checked: int = 0
+    facebook_organizers: int = 0
+    companies_checked: int = 0
+    companies_matched: int = 0
+    requests_seen: int = 0
+    requests_new: int = 0
     drafts_created: int = 0
+    replies_found: int = 0
     sheets_rows: int = 0
     errors: list[str] = field(default_factory=list)
 
@@ -103,11 +122,13 @@ class RunStats:
 # -- stages -------------------------------------------------------------------------------
 
 
-def build_queries(opts: RunOptions) -> list[Query]:
+def build_queries(opts: RunOptions, *, rotate_on: date | None = None, step: int = 0) -> list[Query]:
+    """With `rotate_on`, start `step` queries further each day so small daily budgets
+    still cover every market over time."""
     countries = load_countries()
     keywords = load_keywords()
     queries: list[Query] = []
-    for code in opts.countries or list(countries):
+    for code in opts.countries or active_countries():
         country = countries.get(code.upper())
         if country is None:
             log.warning("unknown country %s (not in countries.yaml)", code)
@@ -116,17 +137,65 @@ def build_queries(opts: RunOptions) -> list[Query]:
             if opts.langs and lang not in opts.langs:
                 continue
             queries.extend(Query(country.code, kw, lang) for kw in keywords.get(lang, ()))
+    if rotate_on and step > 0 and queries:
+        start = rotate_on.toordinal() * step % len(queries)
+        queries = queries[start:] + queries[:start]
     return queries[: opts.max_queries] if opts.max_queries else queries
 
 
-def collect(collectors: list[Collector], queries: list[Query], stats: RunStats) -> list[RawEvent]:
+def interleave(queries: list[Query]) -> list[Query]:
+    """One query per country at a time, in a fixed shuffled country order."""
+    by_country: dict[str, list[Query]] = {}
+    for q in queries:
+        by_country.setdefault(q.country, []).append(q)
+    groups = list(by_country.values())
+    random.Random(0).shuffle(groups)
+    depth = max((len(g) for g in groups), default=0)
+    return [g[i] for i in range(depth) for g in groups if i < len(g)]
+
+
+def search_shares(settings: Settings, budget: ApiBudget | None = None) -> dict[str, int]:
+    """Split today's searches (what is left of them, given a budget) between the stages."""
+    if budget is None:
+        capacity = daily_capacity(settings)
+    else:
+        capacity = sum(budget.remaining(p) for p in configured(settings))
+    web = capacity * 2 // 5
+    social = capacity * 3 // 10
+    return {"web_search": web, "social_search": social, "it_requests": capacity - web - social}
+
+
+def daily_slice(queries: list[Query], count: int, today: date) -> list[Query]:
+    if not queries or count <= 0:
+        return []
+    start = today.toordinal() * count % len(queries)
+    return (queries[start:] + queries[:start])[:count]
+
+
+def collect(
+    collectors: list[Collector],
+    queries: list[Query],
+    stats: RunStats,
+    caps: dict[str, int] | None = None,
+    today: date | None = None,
+) -> list[RawEvent]:
+    """`caps` limits the queries of the named collectors; the rest get every query."""
     raws: list[RawEvent] = []
+    all_queries = queries
     for collector in collectors:
         found = 0
+        queries = all_queries
+        if caps and collector.name in caps:
+            queries = daily_slice(all_queries, caps[collector.name], today or date.today())
         for q in queries:
             stats.attempts += 1
             try:
                 items = collector.fetch(q.country, q.keyword, q.lang)
+            except BudgetExceeded as exc:
+                stats.attempts -= 1
+                stats.budget_stops += 1
+                log.warning("%s stopped: %s", collector.name, exc)
+                break
             except Exception as exc:  # one failing query must not stop the run
                 stats.errors.append(f"{collector.name} {q.country}/{q.lang}/{q.keyword}: {exc}")
                 log.warning("%s failed for %s: %s", collector.name, q, exc)
@@ -160,23 +229,31 @@ def persist(session: Session, events: list[CleanEvent], run_id: int, stats: RunS
 def find_contacts(
     session: Session, finder: ContactFinder, organizer_ids: set[int], stats: RunStats, limit: int
 ) -> None:
-    """Look up contacts once per organiser with a website. TODO: re-check after 90 days."""
+    """Look up contacts per organiser with a website, again after CONTACT_MAX_AGE."""
     stmt = (
         select(Organizer)
         .where(
             Organizer.id.in_(organizer_ids),
             Organizer.website.is_not(None),
-            Organizer.contacts_checked_at.is_(None),
+            or_(
+                Organizer.contacts_checked_at.is_(None),
+                Organizer.contacts_checked_at < datetime.now(UTC) - CONTACT_MAX_AGE,
+            ),
         )
+        .order_by(Organizer.contacts_checked_at.asc().nulls_first())
         .limit(limit)
     )
+    blocklist = Blocklist.load(session)
     for org in session.scalars(stmt):
+        if blocklist.blocks(org):
+            continue
         result = finder.find(org.website or "")
-        if result.emails:
-            org.emails = list(dict.fromkeys([*(org.emails or []), *result.emails]))
+        if emails := allowed_emails(org.country, result.emails):
+            org.emails = list(dict.fromkeys([*(org.emails or []), *emails]))
             stats.contacts_found += 1
         org.contact_page = result.contact_page or org.contact_page
-        org.contacts_checked_at = datetime.now(UTC)
+        if not result.deferred:
+            org.contacts_checked_at = datetime.now(UTC)
 
 
 def score_organizers(
@@ -186,12 +263,18 @@ def score_organizers(
     stmt = (
         select(Organizer)
         .where(Organizer.id.in_(organizer_ids))
-        .options(selectinload(Organizer.events))
+        .options(selectinload(Organizer.events), selectinload(Organizer.requests))
     )
     for org in session.scalars(stmt):
-        needs = tag_needs(org, org.events, today)
+        requested = sorted({s for r in org.requests for s in r.services})
+        needs = tag_needs(org, org.events, today, requested)
         result = score_lead(org, org.events, needs, today)
-        upsert_lead(session, org, score=result.score, needs=needs, breakdown=result.breakdown)
+        score, breakdown = result.score, dict(result.breakdown)
+        asked = max((r.score for r in org.requests), default=0.0)
+        if asked > score:  # someone asking outright beats our guesses
+            breakdown["request"] = round(asked - score, 2)
+            score = asked
+        upsert_lead(session, org, score=score, needs=needs, breakdown=breakdown)
         stats.leads_scored += 1
 
 
@@ -210,10 +293,18 @@ def run_pipeline(
     today = opts.today or date.today()
     offline = opts.mock
     stats = RunStats()
+    budget = ApiBudget.from_settings(settings, session_factory)
+    want_requests = want_facebook = want_companies = False
 
     if collectors is None:
         names = ["mock"] if opts.mock else (opts.collectors or list(settings.collectors))
+        want_requests = "it_requests" in names
+        want_facebook = "apify_events" in names
+        want_companies = "apollo_companies" in names
+        names = [n for n in names if n not in ("it_requests", "apify_events", "apollo_companies")]
         collectors = build_collectors(names, settings)
+        for collector in collectors:
+            collector.http.budget = budget
 
     http: HttpFetcher | None = None
     failed = False
@@ -228,16 +319,60 @@ def run_pipeline(
         log.info("run %s started with collectors %s", run.id, run.collectors)
 
         try:
-            queries = build_queries(opts)
+            # One SerpAPI query costs up to `serpapi_max_pages` calls.
+            step = max(1, settings.serpapi_daily_limit // max(1, settings.serpapi_max_pages))
+            if opts.max_queries:
+                step = min(step, opts.max_queries)
+            caps: dict[str, int] = {}
+            if opts.mock:
+                queries = build_queries(opts)
+            else:
+                # Shared-search collectors take their own slice of the full list.
+                caps = {
+                    **search_shares(settings, budget),
+                    "apify_facebook": 1,
+                    "apify_instagram": 1,
+                }
+                if opts.max_queries:
+                    caps = {k: min(v, opts.max_queries) for k, v in caps.items()}
+                everything = interleave(build_queries(replace(opts, max_queries=None)))
+                queries = everything
+                if any(c.name not in caps for c in collectors):
+                    queries = daily_slice(everything, opts.max_queries or len(everything), today)
+                    if not opts.max_queries:
+                        start = today.toordinal() * step % max(1, len(everything))
+                        queries = everything[start:] + everything[:start]
             stats.queries = len(queries)
-            raws = collect(collectors, queries, stats)
+            # First, so event searches cannot use up its share.
+            asking: set[int] = set()
+            if want_requests and configured(settings):
+                http = HttpFetcher.from_settings(settings, budget=budget)
+                stats.requests_seen, stats.requests_new, asking = find_requests(
+                    session,
+                    settings,
+                    http,
+                    build_request_queries(
+                        opts.countries, opts.langs, today=today, count=caps["it_requests"]
+                    ),
+                    today=today,
+                    run_id=run.id,
+                    errors=stats.errors,
+                )
+            elif want_requests:
+                log.warning("skipping it_requests: no search API key set")
+
+            raws = collect(collectors, queries, stats, caps, today)
 
             events, stats.rejected = normalize_events(raws, today=today)
             events, stats.duplicates = dedupe_events(events)
             stats.clean = len(events)
 
             if opts.enrich and not offline:
-                http = HttpFetcher.from_settings(settings, browser_fallback=opts.browser_fallback)
+                if http is not None:
+                    http.close()
+                http = HttpFetcher.from_settings(
+                    settings, browser_fallback=opts.browser_fallback, budget=budget
+                )
                 enricher = OrganizerEnricher(http, max_pages=opts.max_enrich)
                 stats.enriched = enricher.enrich(events, today=today)
 
@@ -245,13 +380,19 @@ def run_pipeline(
             session.commit()
 
             if opts.contacts and not offline and organizer_ids:
-                http = http or HttpFetcher.from_settings(settings)
+                http = http or HttpFetcher.from_settings(settings, budget=budget)
                 finder = ContactFinder(http, settings.hunter_key, settings.apollo_key)
                 find_contacts(session, finder, organizer_ids, stats, opts.max_contacts)
                 session.commit()
 
+            organizer_ids |= asking
+            if want_facebook:
+                organizer_ids |= _facebook(session, settings, budget, stats, today)
             score_organizers(session, organizer_ids, today, stats)
             session.commit()
+            if want_companies and (found := _companies(session, settings, budget, stats)):
+                score_organizers(session, found, today, stats)
+                session.commit()
 
             _run_integrations(session, settings, opts, stats, today)
             run.status = RunStatus.SUCCESS
@@ -289,6 +430,57 @@ def run_pipeline(
     return stats
 
 
+def _facebook(
+    session: Session, settings: Settings, budget: ApiBudget, stats: RunStats, today: date
+) -> set[int]:
+    apify = ApifyFacebookCollector(settings)
+    if not apify.is_configured():
+        log.warning("skipping apify_events: missing %s", apify.missing_settings())
+        return set()
+    apify.http.budget = budget
+    try:
+        stats.facebook_checked, found = enrich_facebook_events(
+            session, apify, today=today, limit=settings.apify_events_per_run
+        )
+    except BudgetExceeded as exc:
+        stats.budget_stops += 1
+        log.warning("apify_events stopped: %s", exc)
+        return set()
+    except CollectorError as exc:
+        stats.errors.append(f"apify_events: {exc}")
+        log.warning("apify_events failed: %s", exc)
+        return set()
+    finally:
+        apify.close()
+    stats.facebook_organizers = len(found)
+    return found
+
+
+def _companies(
+    session: Session, settings: Settings, budget: ApiBudget, stats: RunStats
+) -> set[int]:
+    if not apollo.is_enabled(settings):
+        log.warning("skipping apollo_companies: switched off (APOLLO_* limits or key)")
+        return set()
+    http = apollo.make_http(settings, budget=budget)
+    try:
+        stats.companies_checked, found = apollo.enrich_companies(
+            session, http, settings.apollo_key, limit=budget.remaining("apollo")
+        )
+    except BudgetExceeded as exc:
+        stats.budget_stops += 1
+        log.warning("apollo_companies stopped: %s", exc)
+        return set()
+    except CollectorError as exc:
+        stats.errors.append(f"apollo_companies: {exc}")
+        log.warning("apollo_companies failed: %s", exc)
+        return set()
+    finally:
+        http.close()
+    stats.companies_matched = len(found)
+    return found
+
+
 def _run_integrations(
     session: Session, settings: Settings, opts: RunOptions, stats: RunStats, today: date
 ) -> None:
@@ -296,10 +488,15 @@ def _run_integrations(
     if opts.mock:
         return
     if opts.drafts and settings.gmail_enabled:
-        from pipeline.outreach.gmail_drafts import GmailDrafter, create_drafts_for_leads
+        from pipeline.outreach.gmail_drafts import (
+            GmailDrafter,
+            create_drafts_for_leads,
+            mark_replies,
+        )
 
         try:
             with GmailDrafter(settings) as drafter:
+                stats.replies_found = mark_replies(session, drafter)
                 stats.drafts_created = create_drafts_for_leads(
                     session, drafter, settings, today=today
                 )

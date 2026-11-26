@@ -75,10 +75,10 @@ def test_create_draft_creates_labels_and_never_sends(settings):
         return httpx.Response(404)
 
     drafter = GmailDrafter(settings, client=httpx.Client(transport=httpx.MockTransport(handler)))
-    draft_id = drafter.create_draft(
+    draft = drafter.create_draft(
         to="info@org.test", subject="Hi", body="Body", labels=draft_labels("Europe", "fiesta")
     )
-    assert draft_id == "D1"
+    assert draft.id == "D1"
     assert not any("send" in r.url.path for r in requests)
     modify = next(r for r in requests if r.url.path.endswith("/modify"))
     assert len(json.loads(modify.content)["addLabelIds"]) == 3

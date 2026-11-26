@@ -3,7 +3,7 @@
   events     events per organiser (more events -> recurring design work), capped at 5
   website    has an own website (contactable, established); see needs for the opposite pitch
   proximity  days until the next event: sweet spot 15-90 days (time to design + promote)
-  needs      number of tagged needs / 4
+  needs      number of tagged needs / 4, capped
 
 The breakdown is stored on the lead so the dashboard can explain every score.
 
@@ -22,6 +22,7 @@ from pipeline.textutils import classify_link
 
 WEIGHTS: dict[str, float] = {"events": 30.0, "website": 15.0, "proximity": 35.0, "needs": 20.0}
 EVENTS_CAP = 5
+NEEDS_CAP = 4
 
 
 @dataclass(frozen=True)
@@ -51,7 +52,7 @@ def score_lead(
         "events": min(len(events), EVENTS_CAP) / EVENTS_CAP,
         "website": 1.0 if classify_link(organizer.website) == "website" else 0.0,
         "proximity": proximity_factor(days_until),
-        "needs": len(set(needs) & set(ALL_NEEDS)) / len(ALL_NEEDS),
+        "needs": min(len(set(needs) & set(ALL_NEEDS)) / NEEDS_CAP, 1.0),
     }
     breakdown = {k: round(WEIGHTS[k] * v, 2) for k, v in factors.items()}
     return ScoreResult(score=round(sum(breakdown.values()), 2), breakdown=breakdown)

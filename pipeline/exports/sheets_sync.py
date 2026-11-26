@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from pipeline.db.models import Lead, Organizer
 from pipeline.google_oauth import GoogleOAuth
+from pipeline.outreach.do_not_contact import Blocklist
 from pipeline.settings import Settings
 
 SHEETS_API = "https://sheets.googleapis.com/v4/spreadsheets"
@@ -44,9 +45,11 @@ def lead_rows(session: Session, today: date) -> list[list[str | float | int]]:
         .options(selectinload(Lead.organizer).selectinload(Organizer.events))
         .order_by(Lead.score.desc())
     )
+    blocklist = Blocklist.load(session)
     rows: list[list[str | float | int]] = []
     for lead in session.scalars(stmt):
         org = lead.organizer
+        blocked = blocklist.blocks(org)
         upcoming = sorted(
             (e for e in org.events if e.start_date and e.start_date >= today),
             key=lambda e: e.start_date,
@@ -57,11 +60,11 @@ def lead_rows(session: Session, today: date) -> list[list[str | float | int]]:
                 lead.id,
                 org.name,
                 org.country,
-                lead.status.value,
+                "do not contact" if blocked else lead.status.value,
                 lead.score,
                 ", ".join(lead.needs or []),
                 org.website or "",
-                ", ".join(org.emails or []),
+                "" if blocked else ", ".join(org.emails or []),
                 len(org.events),
                 nxt.title if nxt else "",
                 nxt.start_date.isoformat() if nxt and nxt.start_date else "",

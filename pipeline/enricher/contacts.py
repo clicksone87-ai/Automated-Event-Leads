@@ -3,13 +3,12 @@
 Order (cheapest first):
   1. organiser homepage + its contact/impressum page: `mailto:` links and visible emails
   2. Hunter domain search (HUNTER_KEY), only if step 1 found nothing
-  3. Apollo (APOLLO_KEY): TODO
 
 Only business contact details published for enquiries are collected. Role addresses
 (info@, hello@, events@ ...) are ranked first, which is also the safer choice under
 GDPR / ePrivacy for EU recipients (see docs/sources-and-terms.md).
 
-TODO: implement Apollo organization enrichment (POST /api/v1/organizations/enrich).
+Apollo is not a contact source: it returns company facts only (pipeline/enricher/apollo.py).
 TODO: verify deliverability (MX lookup) before storing.
 """
 
@@ -22,6 +21,7 @@ from urllib.parse import urljoin
 
 from bs4 import BeautifulSoup
 
+from pipeline.budget import BudgetExceeded
 from pipeline.collectors.base import CollectorError, HttpFetcher
 from pipeline.textutils import host_of
 
@@ -76,6 +76,7 @@ class ContactResult:
     emails: list[str] = field(default_factory=list)
     contact_page: str | None = None
     sources: list[str] = field(default_factory=list)
+    deferred: bool = False  # Hunter allowance used up; try again on a later run
 
 
 class ContactFinder:
@@ -110,8 +111,10 @@ class ContactFinder:
                     result.sources.append("hunter")
             except CollectorError as exc:
                 log.warning("hunter: %s", exc)
+            except BudgetExceeded as exc:
+                log.info("hunter deferred: %s", exc)
+                result.deferred = True
 
-        # TODO: Apollo fallback when self.apollo_key is set.
         result.emails = rank_emails(result.emails, domain)[:5]
         return result
 

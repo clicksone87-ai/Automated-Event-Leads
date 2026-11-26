@@ -25,9 +25,9 @@ uv run --project api uvicorn api.main:app --reload    # DATABASE_URL from env or
 
 ## Auth
 
-If `API_TOKEN` is set, every endpoint except `/health` requires `Authorization: Bearer <API_TOKEN>`.
-The dashboard sends the token from the server side. **TODO:** replace this with Supabase Auth JWTs
-for per-user access and an audit trail.
+With `AUTH_REQUIRED=true` (the Docker default), every endpoint except `/health` and `/auth` needs a
+login session or `API_TOKEN` as `Authorization: Bearer <token>`. Users are stored in Postgres; create
+one with `python -m api.create_user`.
 
 ## Layout
 

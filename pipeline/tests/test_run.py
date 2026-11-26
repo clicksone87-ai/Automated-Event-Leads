@@ -5,12 +5,14 @@ TODO: a failure-path test (collector raising on every query -> error-rate alert)
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 
 from sqlalchemy import func, select
 
 from pipeline import alerts
 from pipeline.collectors.mock import MockCollector
+from pipeline.config import load_countries
 from pipeline.db.models import Event, Lead, LeadStatus, Organizer, Run, RunStatus
 from pipeline.run import RunOptions, build_queries, run_pipeline
 
@@ -25,6 +27,13 @@ def test_build_queries_respects_filters():
         queries and {q.lang for q in queries} == {"fr"} and {q.country for q in queries} == {"CH"}
     )
     assert len(build_queries(RunOptions(countries=["CH"], max_queries=2))) == 2
+
+
+def test_paused_country_is_only_searched_when_named(monkeypatch):
+    paused = {**load_countries(), "AE": replace(load_countries()["AE"], paused=True)}
+    monkeypatch.setattr("pipeline.config.load_countries", lambda: paused)
+    assert "AE" not in {q.country for q in build_queries(RunOptions())}
+    assert {q.country for q in build_queries(RunOptions(countries=["AE"]))} == {"AE"}
 
 
 def test_mock_run_end_to_end_and_idempotent(settings, session_factory, today):

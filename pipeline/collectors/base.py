@@ -32,6 +32,7 @@ from urllib.robotparser import RobotFileParser
 import httpx
 from bs4 import BeautifulSoup
 
+from pipeline.budget import ApiBudget
 from pipeline.settings import Settings
 from pipeline.textutils import strip_query
 
@@ -89,6 +90,7 @@ class HttpFetcher:
         sleep: Callable[[float], None] = time.sleep,
         respect_robots: bool = True,
         browser_fallback: bool = False,
+        budget: ApiBudget | None = None,
     ) -> None:
         self.delay = delay
         self.max_retries = max_retries
@@ -96,6 +98,7 @@ class HttpFetcher:
         self.user_agent = user_agent
         self.respect_robots = respect_robots
         self.browser_fallback = browser_fallback
+        self.budget = budget
         self._client = client
         self._owns_client = client is None
         self._sleep = sleep
@@ -152,6 +155,8 @@ class HttpFetcher:
         safe_url = strip_query(url)
         attempt = 0
         while True:
+            if self.budget is not None:
+                self.budget.consume_url(url)
             self._throttle()
             try:
                 response = self.client.request(method, url, **kwargs)

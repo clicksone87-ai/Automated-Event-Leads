@@ -1,7 +1,8 @@
 // Root layout: top navigation + page container.
-// TODO: gate everything behind Supabase Auth before deploying anywhere public.
+// Pages redirect to /login when the API answers 401 (lib/api.ts).
 import type { Metadata } from "next";
 import Link from "next/link";
+import { signOut } from "./login/actions";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -35,9 +36,21 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 </Link>
               ))}
             </nav>
+            <form action={signOut} className="ml-auto">
+              <button type="submit" className="rounded-md px-3 py-1.5 text-sm text-ink-2 hover:bg-surface-2">
+                Sign out
+              </button>
+            </form>
           </div>
         </header>
         <main className="mx-auto max-w-7xl px-4 py-6">{children}</main>
+        <footer className="mx-auto max-w-7xl px-4 py-6 text-sm text-ink-2">
+          City data from{" "}
+          <a className="underline" href="https://www.geonames.org">
+            GeoNames
+          </a>{" "}
+          (CC BY 4.0)
+        </footer>
       </body>
     </html>
   );

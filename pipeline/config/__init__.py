@@ -13,7 +13,7 @@ from pathlib import Path
 import yaml
 
 CONFIG_DIR = Path(__file__).parent
-SUPPORTED_LANGS = ("en", "es", "pt", "de", "fr", "it")
+SUPPORTED_LANGS = ("en", "es", "pt", "de", "fr", "it", "ar")
 
 
 @dataclass(frozen=True)
@@ -23,6 +23,9 @@ class Country:
     region: str
     langs: tuple[str, ...]
     aliases: tuple[str, ...] = ()
+    paused: bool = False
+    cities: tuple[str, ...] = ()
+    cities_ar: tuple[str, ...] = ()
 
 
 @cache
@@ -44,7 +47,14 @@ def load_countries(path: Path | None = None) -> dict[str, Country]:
                 region=region,
                 langs=langs,
                 aliases=tuple(spec.get("aliases") or ()),
+                paused=bool(spec.get("paused")),
+                cities=tuple(spec.get("cities") or ()),
+                cities_ar=tuple(spec.get("cities_ar") or ()),
             )
+            if countries[code].cities_ar and (
+                len(countries[code].cities_ar) != len(countries[code].cities)
+            ):
+                raise ValueError(f"countries.yaml: {code} cities and cities_ar differ in length")
     return countries
 
 
@@ -52,6 +62,11 @@ def load_countries(path: Path | None = None) -> dict[str, Country]:
 def load_keywords(path: Path | None = None) -> dict[str, tuple[str, ...]]:
     data = yaml.safe_load((path or CONFIG_DIR / "keywords.yaml").read_text(encoding="utf-8"))
     return {str(lang): tuple(words) for lang, words in data["keywords"].items()}
+
+
+def active_countries() -> list[str]:
+    """Country codes searched by default."""
+    return [code for code, country in load_countries().items() if not country.paused]
 
 
 def country_name(code: str) -> str:

@@ -4,7 +4,7 @@ Every secret is optional: an integration whose credentials are missing is skippe
 warning instead of failing the run.
 
 TODO: move to pydantic-settings if validation needs grow.
-TODO: per-environment overrides (staging vs prod Supabase projects).
+TODO: per-environment overrides (staging vs prod).
 """
 
 from __future__ import annotations
@@ -43,7 +43,6 @@ def _list(name: str, default: str = "") -> tuple[str, ...]:
 @dataclass(frozen=True)
 class Settings:
     database_url: str
-    supabase_url: str
     collectors: tuple[str, ...]
     request_delay: float
     max_retries: int
@@ -54,10 +53,30 @@ class Settings:
     reddit_client_secret: str
     reddit_user_agent: str
     serpapi_key: str
+    serper_key: str
+    brave_key: str
+    apify_token: str
+    search_providers: tuple[str, ...]
     eventbrite_token: str
     # enrichment
     hunter_key: str
     apollo_key: str
+    apollo_daily_limit: int
+    apollo_monthly_limit: int
+    # free-tier caps (0 = never call the provider)
+    serpapi_daily_limit: int
+    serpapi_monthly_limit: int
+    serpapi_max_pages: int
+    hunter_daily_limit: int
+    hunter_monthly_limit: int
+    serper_daily_limit: int
+    serper_total_limit: int
+    brave_daily_limit: int
+    brave_monthly_limit: int
+    apify_daily_limit: int
+    apify_monthly_limit: int
+    apify_max_charge_usd: float
+    apify_events_per_run: int
     # outreach
     gmail_client_id: str
     gmail_client_secret: str
@@ -106,7 +125,6 @@ def get_settings() -> Settings:
     """Read settings from the environment. Cheap enough to call per run; not cached on purpose."""
     return Settings(
         database_url=normalize_database_url(_str("DATABASE_URL", DEFAULT_DATABASE_URL)),
-        supabase_url=_str("SUPABASE_URL"),
         collectors=_list("COLLECTORS", "mock"),
         request_delay=_float("REQUEST_DELAY_SECONDS", 1.5),
         max_retries=_int("MAX_RETRIES", 3),
@@ -116,9 +134,28 @@ def get_settings() -> Settings:
         reddit_client_secret=_str("REDDIT_CLIENT_SECRET"),
         reddit_user_agent=_str("REDDIT_USER_AGENT", "event-leads/0.1"),
         serpapi_key=_str("SERPAPI_KEY"),
+        serper_key=_str("SERPER_KEY"),
+        brave_key=_str("BRAVE_KEY"),
+        apify_token=_str("APIFY_TOKEN"),
+        search_providers=_list("SEARCH_PROVIDERS", "serper,serpapi"),
         eventbrite_token=_str("EVENTBRITE_TOKEN"),
         hunter_key=_str("HUNTER_KEY"),
         apollo_key=_str("APOLLO_KEY"),
+        apollo_daily_limit=_int("APOLLO_DAILY_LIMIT", 0),
+        apollo_monthly_limit=_int("APOLLO_MONTHLY_LIMIT", 0),
+        serpapi_daily_limit=_int("SERPAPI_DAILY_LIMIT", 8),
+        serpapi_monthly_limit=_int("SERPAPI_MONTHLY_LIMIT", 240),
+        serpapi_max_pages=_int("SERPAPI_MAX_PAGES", 1),
+        hunter_daily_limit=_int("HUNTER_DAILY_LIMIT", 5),
+        hunter_monthly_limit=_int("HUNTER_MONTHLY_LIMIT", 45),
+        serper_daily_limit=_int("SERPER_DAILY_LIMIT", 25),
+        serper_total_limit=_int("SERPER_TOTAL_LIMIT", 2400),
+        brave_daily_limit=_int("BRAVE_DAILY_LIMIT", 25),
+        brave_monthly_limit=_int("BRAVE_MONTHLY_LIMIT", 900),
+        apify_daily_limit=_int("APIFY_DAILY_LIMIT", 0),
+        apify_monthly_limit=_int("APIFY_MONTHLY_LIMIT", 60),
+        apify_max_charge_usd=_float("APIFY_MAX_CHARGE_USD", 0.07),
+        apify_events_per_run=_int("APIFY_EVENTS_PER_RUN", 5),
         gmail_client_id=_str("GMAIL_CLIENT_ID"),
         gmail_client_secret=_str("GMAIL_CLIENT_SECRET"),
         gmail_refresh_token=_str("GMAIL_REFRESH_TOKEN"),

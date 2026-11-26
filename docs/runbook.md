@@ -2,8 +2,8 @@
 
 ## Daily run
 
-- **When:** 02:00 UTC, from `.github/workflows/daily-collect.yml`.
-- **Where to look:** the GitHub Actions job log, the `runs` table, and the Slack or email alerts.
+- **When:** 02:00 UTC, from the `scheduler` service (`docker compose --profile auto up -d scheduler`).
+- **Where to look:** `docker compose logs scheduler`, the `runs` table, and the Slack or email alerts.
 
 ```sql
 -- Last 7 runs
@@ -31,7 +31,7 @@ from runs order by started_at desc limit 7;
 **Run locally against production data (read carefully):**
 
 ```bash
-DATABASE_URL=<supabase url> uv run --project pipeline python -m pipeline.run \
+DATABASE_URL=<database url> uv run --project pipeline python -m pipeline.run \
   --countries PT --max-queries 5 --skip-drafts --skip-sheets
 ```
 
@@ -43,7 +43,7 @@ DATABASE_URL=<supabase url> uv run --project pipeline python -m pipeline.run \
 by hand:
 
 ```bash
-DATABASE_URL=<supabase url> uv run --project pipeline alembic -c pipeline/alembic.ini upgrade head
+DATABASE_URL=<database url> uv run --project pipeline alembic -c pipeline/alembic.ini upgrade head
 ```
 
 **Remove an organizer (erasure request):**
@@ -68,6 +68,13 @@ the Organizers page, or `PATCH /leads/{id} {"status": "new"}`.
 
 ## Cost guard rails
 
-- **SerpAPI:** roughly 1 to 2 credits per query, multiplied by the number of countries, languages and keywords (about 200 queries for the full config). Cap the number with `--max-queries`, or trim `keywords.yaml`.
+- **SerpAPI:** up to `SERPAPI_MAX_PAGES` credits per query (default 1), multiplied by the number of countries, languages and keywords (about 200 queries for the full config). Cap the number with `--max-queries`, or trim `keywords.yaml`.
 - **Hunter:** looked up at most once per organizer (`contacts_checked_at`), and capped by `--max-contacts`, which defaults to 100.
-- **TODO:** a monthly budget check that pauses paid collectors near the plan limit.
+- **Free-tier caps:** `pipeline/budget.py` blocks SerpAPI and Hunter calls at the `*_DAILY_LIMIT` and `*_MONTHLY_LIMIT` settings (rolling 31 days, retries included). Usage: `select * from api_usage order by day desc;`. Usage is per database, so don't share one key between two databases.
+- **Reprocess stored events (no search credits):** `docker compose --profile live run --rm pipeline-live python -m pipeline.scripts.reenrich`
+- **Rotation:** live runs start further along the query list each day. At 8 queries a day, all 210 are covered about every 27 days. `serpapi_web`, `serpapi_google`, `eventbrite` and `luma` share the SerpAPI allowance.
+
+## Users
+
+Create a user or reset a password: `docker compose run --rm api python -m api.create_user you@example.com`.
+Resetting a password signs that user out everywhere.

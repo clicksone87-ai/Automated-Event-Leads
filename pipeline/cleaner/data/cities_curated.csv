@@ -1,0 +1,137 @@
+name,ascii_name,country_code,population,alternate_names
+London,London,GB,8900000,Londres|Londra|Londen|Londyn
+Birmingham,Birmingham,GB,1150000,
+Manchester,Manchester,GB,550000,
+Glasgow,Glasgow,GB,600000,
+Edinburgh,Edinburgh,GB,500000,Édimbourg|Edimburgo
+Bristol,Bristol,GB,470000,
+Dublin,Dublin,IE,1170000,Baile Átha Cliath|Dublino|Dublín
+Cork,Cork,IE,210000,Corcaigh
+Berlin,Berlin,DE,3650000,Berlín|Berlino|Berlim
+Hamburg,Hamburg,DE,1840000,Hamburgo|Hambourg|Amburgo
+München,Muenchen,DE,1490000,Munich|Munchen|Múnich|Monaco di Baviera|Munique
+Köln,Koeln,DE,1080000,Cologne|Koln|Colonia|Colônia
+Frankfurt am Main,Frankfurt am Main,DE,750000,Frankfurt|Francfort|Fráncfort|Francoforte
+Stuttgart,Stuttgart,DE,630000,Estugarda|Stoccarda
+Düsseldorf,Duesseldorf,DE,620000,Dusseldorf
+Leipzig,Leipzig,DE,600000,Lipsia|Leipzig
+Wien,Wien,AT,1900000,Vienna|Vienne|Viena|Viena
+Graz,Graz,AT,290000,
+Salzburg,Salzburg,AT,155000,Salzburgo|Salisburgo
+Zürich,Zuerich,CH,420000,Zurich|Zurigo|Zúrich|Zurique
+Genève,Geneve,CH,200000,Geneva|Genf|Ginevra|Ginebra|Genebra
+Basel,Basel,CH,175000,Bâle|Basilea|Basileia
+Lausanne,Lausanne,CH,140000,Losanna
+Bern,Bern,CH,135000,Berne|Berna
+Paris,Paris,FR,2140000,Parigi|París
+Marseille,Marseille,FR,870000,Marseilles|Marsella|Marsiglia|Marselha
+Lyon,Lyon,FR,520000,Lione|Lyons|Lião
+Toulouse,Toulouse,FR,490000,Tolosa
+Nice,Nice,FR,340000,Nizza|Niza
+Nantes,Nantes,FR,320000,
+Bordeaux,Bordeaux,FR,260000,Burdeos|Bordéus
+Lille,Lille,FR,235000,
+Bruxelles,Bruxelles,BE,1210000,Brussels|Brussel|Bruselas|Bruxelas|Brüssel|Bruxelles
+Antwerpen,Antwerpen,BE,530000,Antwerp|Anvers|Amberes|Anversa|Antuérpia
+Gent,Gent,BE,265000,Ghent|Gand|Gante
+Amsterdam,Amsterdam,NL,870000,Ámsterdam|Amsterdão
+Rotterdam,Rotterdam,NL,650000,Róterdam|Roterdão
+Den Haag,Den Haag,NL,545000,The Hague|La Haye|La Haya|L'Aia|'s-Gravenhage|Haia
+Utrecht,Utrecht,NL,360000,
+Eindhoven,Eindhoven,NL,235000,
+Luxembourg,Luxembourg,LU,130000,Luxemburg|Luxemburgo|Lussemburgo|Lëtzebuerg
+Madrid,Madrid,ES,3300000,
+Barcelona,Barcelona,ES,1620000,Barcelone|Barcellona
+Valencia,Valencia,ES,790000,València|Valence
+Sevilla,Sevilla,ES,690000,Seville|Séville|Siviglia|Sevilha
+Zaragoza,Zaragoza,ES,675000,Saragossa|Saragosse
+Málaga,Malaga,ES,575000,
+Bilbao,Bilbao,ES,345000,Bilbo
+Córdoba,Cordoba,ES,325000,Cordova|Cordoue
+Lisboa,Lisboa,PT,545000,Lisbon|Lisbonne|Lissabon|Lisbona
+Porto,Porto,PT,230000,Oporto
+Braga,Braga,PT,190000,
+Coimbra,Coimbra,PT,105000,Coimbre
+Roma,Roma,IT,2870000,Rome|Rom
+Milano,Milano,IT,1350000,Milan|Mailand|Milán|Milão
+Napoli,Napoli,IT,960000,Naples|Neapel|Nápoles
+Torino,Torino,IT,870000,Turin|Turín|Turim
+Bologna,Bologna,IT,390000,Bologne|Bolonia|Bolonha
+Firenze,Firenze,IT,380000,Florence|Florenz|Florencia|Florença
+Venezia,Venezia,IT,260000,Venice|Venedig|Venise|Venecia|Veneza
+Warszawa,Warszawa,PL,1790000,Warsaw|Varsovie|Varsovia|Warschau|Varsóvia|Varsavia
+Kraków,Krakow,PL,780000,Cracow|Cracovie|Cracovia|Krakau|Cracóvia
+Wrocław,Wroclaw,PL,640000,Breslau|Breslavia
+Praha,Praha,CZ,1300000,Prague|Prag|Praga
+Brno,Brno,CZ,380000,Brünn
+Stockholm,Stockholm,SE,975000,Estocolmo|Stoccolma|Estocolmo
+Göteborg,Goeteborg,SE,580000,Gothenburg|Goteborg|Gotemburgo
+København,Kobenhavn,DK,640000,Copenhagen|Copenhague|Kopenhagen|Copenaghen|Copenhaga
+Aarhus,Aarhus,DK,290000,Århus
+Oslo,Oslo,NO,700000,
+Bergen,Bergen,NO,285000,
+Helsinki,Helsinki,FI,660000,Helsingfors|Helsinque
+New York City,New York City,US,8300000,New York|NYC|Nueva York|Nova Iorque|Nova York|New York City
+Los Angeles,Los Angeles,US,3900000,LA
+Chicago,Chicago,US,2700000,
+Houston,Houston,US,2300000,
+Austin,Austin,US,960000,
+San Francisco,San Francisco,US,870000,SF|São Francisco
+Seattle,Seattle,US,740000,
+Denver,Denver,US,715000,
+Washington,Washington,US,690000,Washington D.C.|Washington DC
+Nashville,Nashville,US,690000,
+Boston,Boston,US,650000,
+Las Vegas,Las Vegas,US,650000,
+Atlanta,Atlanta,US,500000,
+Miami,Miami,US,450000,
+Toronto,Toronto,CA,2790000,
+Montréal,Montreal,CA,1760000,Montreal
+Calgary,Calgary,CA,1300000,
+Ottawa,Ottawa,CA,1000000,
+Vancouver,Vancouver,CA,660000,
+Québec,Quebec,CA,550000,Quebec City|Ville de Québec|Quebec
+Ciudad de México,Ciudad de Mexico,MX,9200000,Mexico City|CDMX|Mexico D.F.|Cidade do México|Mexiko-Stadt|Città del Messico
+Tijuana,Tijuana,MX,1920000,
+Puebla,Puebla,MX,1690000,
+Guadalajara,Guadalajara,MX,1380000,
+Monterrey,Monterrey,MX,1140000,
+Cancún,Cancun,MX,890000,
+São Paulo,Sao Paulo,BR,12300000,Sampa|San Pablo|São Paulo
+Rio de Janeiro,Rio de Janeiro,BR,6700000,Río de Janeiro|Rio
+Brasília,Brasilia,BR,3000000,
+Salvador,Salvador,BR,2900000,
+Belo Horizonte,Belo Horizonte,BR,2500000,BH
+Curitiba,Curitiba,BR,1960000,
+Recife,Recife,BR,1650000,
+Porto Alegre,Porto Alegre,BR,1490000,
+Florianópolis,Florianopolis,BR,510000,Floripa
+Buenos Aires,Buenos Aires,AR,3000000,CABA|Capital Federal
+Córdoba,Cordoba,AR,1400000,
+Rosario,Rosario,AR,1200000,
+Mendoza,Mendoza,AR,115000,
+Santiago,Santiago,CL,5200000,Santiago de Chile
+Valparaíso,Valparaiso,CL,300000,
+Concepción,Concepcion,CL,225000,
+Bogotá,Bogota,CO,7400000,Santa Fe de Bogotá
+Medellín,Medellin,CO,2500000,
+Cali,Cali,CO,2200000,Santiago de Cali
+Barranquilla,Barranquilla,CO,1200000,
+Cartagena,Cartagena,CO,900000,Cartagena de Indias
+Lima,Lima,PE,8800000,
+Arequipa,Arequipa,PE,1000000,
+Cusco,Cusco,PE,430000,Cuzco
+Montevideo,Montevideo,UY,1300000,
+Guayaquil,Guayaquil,EC,2300000,
+Quito,Quito,EC,1600000,
+Asunción,Asuncion,PY,520000,
+Santa Cruz de la Sierra,Santa Cruz de la Sierra,BO,1450000,Santa Cruz
+La Paz,La Paz,BO,760000,
+Caracas,Caracas,VE,2000000,
+Valencia,Valencia,VE,1500000,
+Dubai,Dubai,AE,3600000,Dubaï|Dubái
+Abu Dhabi,Abu Dhabi,AE,1800000,Abou Dabi|Abu Dabi
+Sharjah,Sharjah,AE,1800000,Ash Shariqah
+Al Ain,Al Ain,AE,850000,Al Ain City
+Ajman,Ajman,AE,490000,Ajman City
+Ras Al Khaimah,Ras Al Khaimah,AE,350000,Ras al-Khaimah|Ras Al Khaimah City

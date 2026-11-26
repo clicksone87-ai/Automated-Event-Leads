@@ -1,0 +1,83 @@
+"""Login, lockout and IT needs on organizers."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+from api import auth
+from pipeline.db.models import AuthSession, ServiceRequest, User
+
+EMAIL, PASSWORD = "a@x.test", "correct horse battery"
+
+
+@pytest.fixture
+def secured(client, session_factory, monkeypatch):
+    monkeypatch.setenv("AUTH_REQUIRED", "true")
+    auth._failures.clear()
+    with session_factory() as s:
+        s.add(User(email=EMAIL, password_hash=auth.hash_password(PASSWORD)))
+        s.commit()
+    return client
+
+
+def bearer(token):
+    return {"Authorization": f"Bearer {token}"}
+
+
+def sign_in(client, password=PASSWORD, email=EMAIL):
+    return client.post("/auth/login", json={"email": email, "password": password})
+
+
+@pytest.mark.parametrize("path", ["/events", "/organizers", "/leads"])
+def test_everything_needs_a_session(secured, path):
+    assert secured.get(path).status_code == 401
+    assert secured.get(path, headers=bearer("nope")).status_code == 401
+    token = sign_in(secured).json()["token"]
+    assert secured.get(path, headers=bearer(token)).status_code == 200
+
+
+def test_logout_and_expiry_end_the_session(secured, session_factory):
+    token = sign_in(secured).json()["token"]
+    secured.post("/auth/logout", headers=bearer(token))
+    assert secured.get("/events", headers=bearer(token)).status_code == 401
+    token = sign_in(secured).json()["token"]
+    with session_factory() as s:
+        row = s.get(AuthSession, auth.token_hash(token))
+        row.expires_at = datetime.now(UTC) - timedelta(seconds=1)
+        s.commit()
+    assert secured.get("/events", headers=bearer(token)).status_code == 401
+
+
+def test_lockout_after_five_failures(secured):
+    for _ in range(5):
+        assert sign_in(secured, "wrong").status_code == 401
+    assert sign_in(secured).status_code == 429
+    assert sign_in(secured, email="other@x.test").status_code == 401
+
+
+def test_password_is_not_stored_in_clear(secured, session_factory):
+    with session_factory() as s:
+        assert PASSWORD not in s.query(User).one().password_hash
+
+
+def test_it_needs_filter_organizers(client, session_factory):
+    with session_factory() as s:
+        s.add(
+            ServiceRequest(
+                url="https://r.test/1", title="R", platform="web", country="DE", lang="en",
+                services=["app"], score=80, query="q", organizer_id=1,
+            )
+        )  # fmt: skip
+        s.commit()
+
+    def names(need):
+        items = client.get("/organizers", params={"need": need}).json()["items"]
+        return [i["name"] for i in items]
+
+    assert names("poster") == names("design") == ["Berlin Sound"]
+    assert names("website") == names("it") == ["Madrid Arte"]
+    assert names("asked") == ["Berlin Sound"]
+    assert client.get("/organizers", params={"need": "nope"}).status_code == 422
+    assert client.get("/organizers/1").json()["request_url"] == "https://r.test/1"

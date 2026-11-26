@@ -10,12 +10,27 @@ from datetime import date
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query
-from sqlalchemy import String, case, cast, func, select
+from sqlalchemy import String, case, cast, func, or_, select
 from sqlalchemy.orm import selectinload
 
 from api.deps import SessionDep
-from api.schemas import EventOut, LeadOut, OrganizerDetail, OrganizerOut, OrganizerPage
+from api.schemas import (
+    EventOut,
+    LeadOut,
+    OrganizerDetail,
+    OrganizerOut,
+    OrganizerPage,
+    OrganizerUpdate,
+)
 from pipeline.db.models import Event, Lead, LeadStatus, Organizer
+from pipeline.outreach.do_not_contact import Blocklist, block, entries_for, unblock
+from pipeline.scoring.needs_tagger import (
+    ALL_NEEDS,
+    DESIGN_NEEDS,
+    IT_NEEDS,
+    SITE_ISSUES,
+    site_issues,
+)
 
 router = APIRouter(prefix="/organizers", tags=["organizers"])
 
@@ -33,11 +48,23 @@ def _event_stats(today: date):
     )
 
 
-def _organizer_out(org: Organizer, lead: Lead | None, count, next_event) -> OrganizerOut:
+def _request_url(org: Organizer) -> str | None:
+    best = max(org.requests, key=lambda r: r.score, default=None)
+    return best.url if best else None
+
+
+def _organizer_out(
+    org: Organizer, lead: Lead | None, count, next_event, blocklist: Blocklist
+) -> OrganizerOut:
+    blocked = blocklist.blocks(org)
     return OrganizerOut.model_validate(org).model_copy(
         update={
             "event_count": count or 0,
             "next_event_date": next_event,
+            "request_url": _request_url(org),
+            "site_issues": [SITE_ISSUES[i] for i in site_issues(org)],
+            "do_not_contact": blocked,
+            **({"emails": []} if blocked else {}),
             "lead": LeadOut.model_validate(lead) if lead else None,
         }
     )
@@ -51,6 +78,7 @@ def list_organizers(
     status: LeadStatus | None = None,
     min_score: float | None = None,
     has_email: bool | None = None,
+    need: Annotated[str | None, Query(max_length=30)] = None,
     sort: Literal["score", "events", "name", "next_event"] = "score",
     order: Literal["asc", "desc"] = "desc",
     limit: Annotated[int, Query(ge=1, le=500)] = 50,
@@ -61,6 +89,7 @@ def list_organizers(
         select(Organizer, Lead, stats.c.event_count, stats.c.next_event)
         .outerjoin(Lead, Lead.organizer_id == Organizer.id)
         .outerjoin(stats, stats.c.organizer_id == Organizer.id)
+        .options(selectinload(Organizer.requests))
     )
     if q:
         stmt = stmt.where(Organizer.name.ilike(f"%{q}%"))
@@ -76,6 +105,17 @@ def list_organizers(
         emails_text = func.coalesce(cast(Organizer.emails, String), "[]")
         stmt = stmt.where((emails_text != "[]") if has_email else (emails_text == "[]"))
 
+    if need:
+        groups = {"design": DESIGN_NEEDS, "it": IT_NEEDS}
+        wanted = groups.get(need) or ((need,) if need in ALL_NEEDS else ())
+        if need == "asked":
+            stmt = stmt.where(Organizer.requests.any())
+        elif not wanted:
+            raise HTTPException(422, "unknown need")
+        else:
+            needs_text = cast(Lead.needs, String)
+            stmt = stmt.where(or_(*(needs_text.contains(f'"{n}"') for n in wanted)))
+
     total = session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
     column = {
         "score": Lead.score,
@@ -87,8 +127,24 @@ def list_organizers(
     rows = session.execute(
         stmt.order_by(ordering.nulls_last(), Organizer.id).limit(limit).offset(offset)
     )
-    items = [_organizer_out(*row) for row in rows]
+    blocklist = Blocklist.load(session)
+    items = [_organizer_out(*row, blocklist) for row in rows]
     return OrganizerPage(items=items, total=total, limit=limit, offset=offset)
+
+
+@router.patch("/{organizer_id}", response_model=OrganizerDetail)
+def update_organizer(
+    organizer_id: int, body: OrganizerUpdate, session: SessionDep
+) -> OrganizerDetail:
+    org = session.get(Organizer, organizer_id)
+    if org is None:
+        raise HTTPException(404, "organizer not found")
+    if body.do_not_contact:
+        block(session, entries_for(org), "dashboard")
+    else:
+        unblock(session, entries_for(org))
+    session.commit()
+    return get_organizer(organizer_id, session)
 
 
 @router.get("/{organizer_id}", response_model=OrganizerDetail)
@@ -102,7 +158,9 @@ def get_organizer(organizer_id: int, session: SessionDep) -> OrganizerDetail:
         raise HTTPException(404, "organizer not found")
     events = sorted(org.events, key=lambda e: (e.start_date is None, e.start_date))
     upcoming = [e.start_date for e in events if e.start_date and e.start_date >= date.today()]
-    base = _organizer_out(org, org.lead, len(events), upcoming[0] if upcoming else None)
+    base = _organizer_out(
+        org, org.lead, len(events), upcoming[0] if upcoming else None, Blocklist.load(session)
+    )
     return OrganizerDetail(
         **base.model_dump(exclude={"lead"}),
         lead=base.lead,

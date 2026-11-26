@@ -63,7 +63,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Start stack (mock pipeline)
-        run: docker compose up -d --build
+        run: docker compose up -d --build && docker compose --profile mock run --rm pipeline
+        env:
+          AUTH_REQUIRED: "false"
       - name: Wait for API and dashboard
         run: |
           for i in $(seq 1 60); do

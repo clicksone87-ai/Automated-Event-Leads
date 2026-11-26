@@ -1,7 +1,4 @@
-"""Shared dependencies: DB session and optional bearer-token auth.
-
-TODO: replace the shared API_TOKEN with Supabase Auth JWT verification for per-user access.
-"""
+"""Shared dependencies: DB session and bearer-token auth."""
 
 from __future__ import annotations
 
@@ -16,6 +13,7 @@ from dotenv import load_dotenv
 from fastapi import Depends, Header, HTTPException, status
 from sqlalchemy.orm import Session, sessionmaker
 
+from api.auth import valid_session
 from pipeline.db.session import make_sessionmaker
 from pipeline.db.url import DEFAULT_DATABASE_URL
 
@@ -35,11 +33,15 @@ def get_session() -> Iterator[Session]:
 SessionDep = Annotated[Session, Depends(get_session)]
 
 
-def require_token(authorization: Annotated[str | None, Header()] = None) -> None:
-    """No-op unless API_TOKEN is set; then requires `Authorization: Bearer <API_TOKEN>`."""
+def require_token(
+    session: SessionDep, authorization: Annotated[str | None, Header()] = None
+) -> None:
+    """Accepts API_TOKEN or a login session. Open only when neither kind of auth is switched on."""
     expected = os.getenv("API_TOKEN", "").strip()
-    if not expected:
+    login_required = os.getenv("AUTH_REQUIRED", "").strip().lower() == "true"
+    if not expected and not login_required:
         return
     supplied = (authorization or "").removeprefix("Bearer ").strip()
-    if not hmac.compare_digest(supplied, expected):
+    is_token = bool(expected) and hmac.compare_digest(supplied.encode(), expected.encode())
+    if not is_token and not valid_session(session, supplied):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "invalid or missing API token")

@@ -1,9 +1,13 @@
-// Typed client for the FastAPI backend. Server-side only: it reads API_URL / API_TOKEN from
-// the server environment, so never import it from a "use client" component.
+// Typed client for the FastAPI backend. Server-side only: it reads API_URL from the
+// server environment and the session cookie, so never import it from a "use client" component.
 // TODO: generate these types from the API's OpenAPI schema (openapi-typescript).
 
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+
+export const SESSION_COOKIE = "session";
+
 const API_URL = process.env.API_URL ?? "http://localhost:8000";
-const API_TOKEN = process.env.API_TOKEN;
 
 export type LeadStatus = "new" | "contacted" | "replied" | "closed";
 export const LEAD_STATUSES: LeadStatus[] = ["new", "contacted", "replied", "closed"];
@@ -61,8 +65,23 @@ export interface Organizer {
   emails: string[];
   event_count: number;
   next_event_date: string | null;
+  request_url: string | null;
+  site_issues: string[];
+  do_not_contact: boolean;
   lead: Lead | null;
 }
+
+export const NEEDS = [
+  "poster",
+  "carousel",
+  "landing_page",
+  "website",
+  "app",
+  "ticketing",
+  "registration",
+  "streaming",
+  "software",
+];
 
 export interface MonthCount {
   month: string;
@@ -118,15 +137,17 @@ export function pickParams(
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
     cache: "no-store",
     headers: {
       "Content-Type": "application/json",
-      ...(API_TOKEN ? { Authorization: `Bearer ${API_TOKEN}` } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...init?.headers,
     },
   });
+  if (res.status === 401) redirect("/login");
   if (!res.ok) throw new Error(`API ${res.status} on ${path.split("?")[0]}`);
   return (await res.json()) as T;
 }
@@ -138,4 +159,25 @@ export const api = {
   organizers: (q: Query = {}) => request<Page<Organizer>>(`/organizers${toQueryString(q)}`),
   updateLead: (id: number, body: { status?: LeadStatus; notes?: string }) =>
     request<Lead>(`/leads/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+  setDoNotContact: (id: number, value: boolean) =>
+    request<Organizer>(`/organizers/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ do_not_contact: value }),
+    }),
+  login: async (email: string, password: string): Promise<string | null> => {
+    const res = await fetch(`${API_URL}/auth/login`, {
+      method: "POST",
+      cache: "no-store",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    return res.ok ? ((await res.json()) as { token: string }).token : null;
+  },
+  logout: async (token: string): Promise<void> => {
+    await fetch(`${API_URL}/auth/logout`, {
+      method: "POST",
+      cache: "no-store",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
 };

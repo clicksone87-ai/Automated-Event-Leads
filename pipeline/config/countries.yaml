@@ -1,6 +1,9 @@
 # Markets to search, grouped by region. Keys are ISO-3166 alpha-2 codes.
 #   langs:   keyword languages to query in this country (must exist in keywords.yaml)
 #   aliases: other spellings used to resolve free-text addresses to this country
+#   paused:  true = only searched when named in --countries
+#   cities:  optional; spread the keywords over these cities (default: largest city, rotating)
+#   cities_ar: the same cities, in the same order, for Arabic queries
 # NOTE: quote "NO" - unquoted it is parsed as boolean false by YAML 1.1.
 # TODO: add/remove markets as the sales focus changes; Nordics + PL + CZ query in English only.
 # TODO: add "nl" keywords and switch NL/BE to Dutch once templates exist.
@@ -25,6 +28,14 @@ regions:
     DK: {name: Denmark, langs: [en], aliases: [Danmark, Dinamarca, Danemark, Dänemark, Danimarca]}
     "NO": {name: Norway, langs: [en], aliases: [Norge, Noruega, Norvège, Norwegen, Norvegia]}
     FI: {name: Finland, langs: [en], aliases: [Suomi, Finlandia, Finlande, Finnland, Finlândia]}
+
+  Middle East:
+    AE:
+      name: United Arab Emirates
+      langs: [en, ar]
+      cities: [Dubai, Abu Dhabi, Sharjah, Ajman, Al Ain, Ras Al Khaimah, Fujairah, Umm Al Quwain]
+      cities_ar: [دبي, أبوظبي, الشارقة, عجمان, العين, رأس الخيمة, الفجيرة, أم القيوين]
+      aliases: [UAE, U.A.E., Emirates, Emiratos Árabes Unidos, Emirados Árabes Unidos, Émirats arabes unis, Vereinigte Arabische Emirate, Emirati Arabi Uniti, الإمارات, الإمارات العربية المتحدة]
 
   North America:
     US: {name: United States, langs: [en], aliases: [USA, U.S., U.S.A., United States of America, Estados Unidos, États-Unis, Vereinigte Staaten, Stati Uniti, EE. UU., EUA]}

@@ -2,7 +2,7 @@
 
     uv run --project api uvicorn api.main:app --reload
 
-Docs at /docs. Every router requires the bearer token when API_TOKEN is set (see deps.py).
+Docs at /docs. Every router except /auth needs a login when AUTH_REQUIRED=true (see deps.py).
 
 TODO: rate limiting + request logging middleware before exposing publicly.
 TODO: /runs endpoint for a pipeline-health page in the dashboard.
@@ -17,7 +17,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from api.deps import SessionDep, require_token
-from api.routers import events, leads, organizers
+from api.routers import auth, events, leads, organizers
 
 app = FastAPI(
     title="event-leads API",
@@ -37,6 +37,7 @@ protected = [Depends(require_token)]
 app.include_router(events.router, dependencies=protected)
 app.include_router(organizers.router, dependencies=protected)
 app.include_router(leads.router, dependencies=protected)
+app.include_router(auth.router)
 
 
 @app.get("/health", tags=["meta"])

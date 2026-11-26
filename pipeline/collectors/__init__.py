@@ -8,12 +8,15 @@ from __future__ import annotations
 import logging
 from collections.abc import Iterable
 
+from pipeline.collectors.apify import ApifyFacebookCollector, ApifyInstagramCollector
 from pipeline.collectors.base import Collector, CollectorError, HttpFetcher, RawEvent
 from pipeline.collectors.eventbrite import EventbriteCollector
 from pipeline.collectors.luma import LumaCollector
 from pipeline.collectors.mock import MockCollector
 from pipeline.collectors.reddit import RedditCollector
 from pipeline.collectors.serpapi_google import SerpApiGoogleCollector
+from pipeline.collectors.serpapi_web import SerpApiWebCollector
+from pipeline.collectors.web_search import SocialSearchCollector, WebSearchCollector
 from pipeline.settings import Settings
 
 log = logging.getLogger(__name__)
@@ -23,6 +26,11 @@ REGISTRY: dict[str, type[Collector]] = {
     for cls in (
         MockCollector,
         SerpApiGoogleCollector,
+        SerpApiWebCollector,
+        WebSearchCollector,
+        SocialSearchCollector,
+        ApifyFacebookCollector,
+        ApifyInstagramCollector,
         RedditCollector,
         EventbriteCollector,
         LumaCollector,

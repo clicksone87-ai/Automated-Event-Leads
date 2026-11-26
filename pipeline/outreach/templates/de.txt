@@ -4,7 +4,7 @@ Hallo $organizer_name-Team,
 
 ich bin auf $event_ref gestoßen und finde toll, was ihr da auf die Beine stellt.
 
-Wir sind ein kleines Designstudio und unterstützen Veranstalter bei $needs. Wir liefern schnell und sorgen für einen einheitlichen Auftritt in Print und Social Media.
+Wir sind ein kleines Design- und Webstudio und unterstützen Veranstalter bei $needs. Wir liefern schnell und sorgen für einen einheitlichen Auftritt in Print und Social Media.
 
 Wäre es hilfreich, wenn ich euch zwei, drei schnelle Entwürfe für eure nächste Ausgabe schicke? Kostenlos und unverbindlich.
 

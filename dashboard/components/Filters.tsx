@@ -6,7 +6,7 @@ import Link from "next/link";
 import type { Query } from "@/lib/api";
 
 export type FilterField = { name: string; label: string } & (
-  | { type: "select"; options: { value: string; label: string }[] }
+  | { type: "select"; options: { value: string; label: string }[]; noAll?: boolean }
   | { type: "date" }
   | { type: "search"; placeholder?: string }
 );
@@ -39,7 +39,7 @@ export function Filters({
           {field.label}
           {field.type === "select" ? (
             <select name={field.name} defaultValue={values[field.name] ?? ""} className={control}>
-              <option value="">All</option>
+              {field.noAll ? null : <option value="">All</option>}
               {field.options.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}

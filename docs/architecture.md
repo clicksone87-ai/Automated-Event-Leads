@@ -5,7 +5,7 @@
 | Component     | Runs where (proposed)                                   | Talks to                                                    |
 | ------------- | ------------------------------------------------------- | ----------------------------------------------------------- |
 | `pipeline/`   | GitHub Actions cron (`daily-collect.yml`), 02:00 UTC    | Sources, Postgres, Gmail, Sheets, Slack/Resend              |
-| Postgres      | Supabase in production, `postgres:16` in Docker locally | Read and written by the pipeline and the API                |
+| Postgres      | `postgres:16` in Docker | Read and written by the pipeline and the API                |
 | `api/`        | Any container host (Fly.io, Render or Railway)          | Postgres                                                    |
 | `dashboard/`  | Vercel, or a container next to the API                  | `api/`, called only from the Next.js server                 |
 

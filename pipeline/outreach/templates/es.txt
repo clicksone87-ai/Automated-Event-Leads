@@ -4,7 +4,7 @@ Hola, equipo de $organizer_name:
 
 He visto $event_ref y nos encanta lo que estáis preparando.
 
-Somos un pequeño estudio de diseño que ayuda a organizadores de eventos con $needs. Trabajamos rápido y mantenemos la coherencia de marca en impresión y redes sociales.
+Somos un pequeño estudio de diseño y web que ayuda a organizadores de eventos con $needs. Trabajamos rápido y mantenemos la coherencia de marca en impresión y redes sociales.
 
 ¿Os resultaría útil que os enviara dos o tres propuestas rápidas para vuestra próxima edición? Sin coste ni compromiso.
 

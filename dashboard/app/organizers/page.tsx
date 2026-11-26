@@ -3,14 +3,14 @@
 import Link from "next/link";
 
 import { Filters } from "@/components/Filters";
-import { api, LEAD_STATUSES, pickParams, toQueryString } from "@/lib/api";
+import { api, LEAD_STATUSES, NEEDS, pickParams, toQueryString } from "@/lib/api";
 import { formatDate, humanize, nf } from "@/lib/format";
 
-import { updateLeadStatus } from "./actions";
+import { setDoNotContact, updateLeadStatus } from "./actions";
 
 export const dynamic = "force-dynamic";
 
-const PARAMS = ["q", "country", "status", "has_email", "sort", "order", "offset"] as const;
+const PARAMS = ["q", "country", "status", "has_email", "need", "sort", "order", "offset"] as const;
 
 export default async function OrganizersPage({
   searchParams,
@@ -18,6 +18,8 @@ export default async function OrganizersPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = pickParams(await searchParams, PARAMS);
+  params.sort ||= "score";
+  params.order ||= "asc";
   const [page, facets] = await Promise.all([
     api.organizers({ ...params, limit: "50" }),
     api.facets(),
@@ -62,14 +64,36 @@ export default async function OrganizersPage({
             ],
           },
           {
+            name: "need",
+            label: "Needs",
+            type: "select",
+            options: [
+              { value: "design", label: "Any design" },
+              { value: "it", label: "Any IT service" },
+              { value: "asked", label: "Asked for IT services" },
+              ...NEEDS.map((n) => ({ value: n, label: humanize(n) })),
+            ],
+          },
+          {
             name: "sort",
             label: "Sort by",
             type: "select",
+            noAll: true,
             options: [
               { value: "score", label: "Score" },
               { value: "events", label: "Events" },
               { value: "next_event", label: "Next event" },
               { value: "name", label: "Name" },
+            ],
+          },
+          {
+            name: "order",
+            label: "Order",
+            type: "select",
+            noAll: true,
+            options: [
+              { value: "asc", label: "Ascending" },
+              { value: "desc", label: "Descending" },
             ],
           },
         ]}
@@ -95,6 +119,16 @@ export default async function OrganizersPage({
                 <tr key={o.id} className="border-b border-line last:border-0 hover:bg-surface-2">
                   <td className="max-w-[260px] px-3 py-2">
                     <div className="truncate font-medium">{o.name}</div>
+                    {o.request_url ? (
+                      <a
+                        href={o.request_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="block text-xs font-medium text-accent hover:underline"
+                      >
+                        Asked for IT services
+                      </a>
+                    ) : null}
                     {o.website ? (
                       <a
                         href={o.website}
@@ -107,6 +141,11 @@ export default async function OrganizersPage({
                     ) : (
                       <span className="text-xs text-muted">No website</span>
                     )}
+                    {o.site_issues.map((issue) => (
+                      <div key={issue} className="text-xs text-ink-2">
+                        {issue}
+                      </div>
+                    ))}
                   </td>
                   <td className="px-3 py-2">{o.country}</td>
                   <td className="tabular px-3 py-2 text-right">{nf.format(o.event_count)}</td>
@@ -126,7 +165,22 @@ export default async function OrganizersPage({
                     </div>
                   </td>
                   <td className="max-w-[200px] truncate px-3 py-2 text-ink-2">
-                    {o.emails[0] ?? "–"}
+                    {o.do_not_contact ? (
+                      <span className="font-medium">Do not contact</span>
+                    ) : (
+                      (o.emails[0] ?? "–")
+                    )}
+                    <form action={setDoNotContact}>
+                      <input type="hidden" name="organizerId" value={o.id} />
+                      <input type="hidden" name="value" value={String(!o.do_not_contact)} />
+                      <button
+                        type="submit"
+                        aria-label={`${o.do_not_contact ? "Allow contact with" : "Mark do not contact:"} ${o.name}`}
+                        className="text-xs text-muted hover:underline"
+                      >
+                        {o.do_not_contact ? "Allow contact" : "Mark do not contact"}
+                      </button>
+                    </form>
                     {o.lead?.gmail_draft_id ? (
                       <span className="ml-1 text-xs text-muted">(draft ready)</span>
                     ) : null}

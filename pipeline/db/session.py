@@ -1,6 +1,6 @@
 """Engine / session factory.
 
-TODO: tune pool size for the API process once deployed (Supabase connection limits).
+TODO: tune pool size for the API process once deployed.
 """
 
 from __future__ import annotations

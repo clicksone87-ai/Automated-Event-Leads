@@ -10,9 +10,8 @@ and tests/test_gmail_drafts.py fails if one appears.
 
 Scopes: gmail.compose (drafts) + gmail.modify (labels on the draft message).
 
-TODO: detect sent drafts / replies (history API) and update leads.status automatically.
-TODO: skip organisers in countries where cold B2B email needs prior consent (e.g. DE, AT);
-      see docs/sources-and-terms.md.
+Replies are detected by reading each draft's thread, and move the lead to "replied".
+No drafts are made where cold B2B email needs prior consent (docs/sources-and-terms.md).
 """
 
 from __future__ import annotations
@@ -21,9 +20,10 @@ import base64
 import logging
 from datetime import date
 from email.message import EmailMessage
-from email.utils import formataddr
+from email.utils import formataddr, parseaddr
 from pathlib import Path
 from string import Template
+from typing import NamedTuple
 
 import httpx
 from sqlalchemy import select
@@ -31,6 +31,7 @@ from sqlalchemy.orm import Session
 
 from pipeline.db.models import Lead, LeadStatus, Organizer
 from pipeline.google_oauth import GoogleOAuth
+from pipeline.outreach.do_not_contact import Blocklist
 from pipeline.settings import Settings
 
 log = logging.getLogger(__name__)
@@ -38,6 +39,14 @@ log = logging.getLogger(__name__)
 GMAIL_API = "https://gmail.googleapis.com/gmail/v1/users/me"
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 LABEL_ROOT = "event-leads"
+CONSENT_COUNTRIES = frozenset({"DE", "AT", "AE"})
+CONSENT_TLDS = (".de", ".at", ".ae")
+
+
+class Draft(NamedTuple):
+    id: str
+    thread_id: str | None
+
 
 NEED_LABELS: dict[str, dict[str, str]] = {
     "en": {
@@ -45,36 +54,66 @@ NEED_LABELS: dict[str, dict[str, str]] = {
         "carousel": "social media carousels",
         "landing_page": "a ticketing landing page",
         "website": "a website",
+        "app": "an event app",
+        "ticketing": "online ticketing",
+        "registration": "online registration",
+        "streaming": "live streaming",
+        "software": "event software",
     },
     "es": {
         "poster": "carteles para el evento",
         "carousel": "carruseles para redes sociales",
         "landing_page": "una landing page para la venta de entradas",
         "website": "un sitio web",
+        "app": "una app para el evento",
+        "ticketing": "la venta de entradas en línea",
+        "registration": "el registro en línea",
+        "streaming": "la retransmisión en directo",
+        "software": "software para eventos",
     },
     "pt": {
         "poster": "cartazes para o evento",
         "carousel": "carrosséis para redes sociais",
         "landing_page": "uma landing page para venda de ingressos",
         "website": "um site",
+        "app": "um aplicativo para o evento",
+        "ticketing": "venda de ingressos online",
+        "registration": "inscrições online",
+        "streaming": "transmissão ao vivo",
+        "software": "software para eventos",
     },
     "de": {  # dative, follows "bei"
         "poster": "Event-Plakaten",
         "carousel": "Social-Media-Karussells",
         "landing_page": "einer Landingpage für den Ticketverkauf",
         "website": "einer Website",
+        "app": "einer Event-App",
+        "ticketing": "Online-Ticketing",
+        "registration": "der Online-Anmeldung",
+        "streaming": "Livestreaming",
+        "software": "Event-Software",
     },
     "fr": {
         "poster": "des affiches d'événement",
         "carousel": "des carrousels pour les réseaux sociaux",
         "landing_page": "une landing page de billetterie",
         "website": "un site web",
+        "app": "une application pour l'événement",
+        "ticketing": "une billetterie en ligne",
+        "registration": "les inscriptions en ligne",
+        "streaming": "la diffusion en direct",
+        "software": "un logiciel événementiel",
     },
     "it": {
         "poster": "locandine per l'evento",
         "carousel": "caroselli per i social",
         "landing_page": "una landing page per la vendita dei biglietti",
         "website": "un sito web",
+        "app": "un'app per l'evento",
+        "ticketing": "biglietteria online",
+        "registration": "le iscrizioni online",
+        "streaming": "la diretta streaming",
+        "software": "un software per eventi",
     },
 }
 AND = {"en": "and", "es": "y", "pt": "e", "de": "und", "fr": "et", "it": "e"}
@@ -176,7 +215,7 @@ class GmailDrafter:
                 self._labels[path] = created["id"]
         return self._labels[name]
 
-    def create_draft(self, *, to: str, subject: str, body: str, labels: list[str]) -> str:
+    def create_draft(self, *, to: str, subject: str, body: str, labels: list[str]) -> Draft:
         message = EmailMessage()
         message["To"] = to
         message["From"] = formataddr(
@@ -195,7 +234,51 @@ class GmailDrafter:
                 f"/messages/{draft['message']['id']}/modify",
                 json={"addLabelIds": label_ids},
             )
-        return draft["id"]
+        return Draft(draft["id"], draft["message"].get("threadId"))
+
+    def has_reply(self, thread_id: str) -> bool:
+        try:
+            thread = self._call(
+                "GET",
+                f"/threads/{thread_id}",
+                params={"format": "metadata", "metadataHeaders": "From"},
+            )
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code == 404:  # draft or thread deleted
+                return False
+            raise
+        for message in thread.get("messages", []):
+            if {"SENT", "DRAFT"} & set(message.get("labelIds", [])):
+                continue
+            headers = message.get("payload", {}).get("headers", [])
+            value = next((h["value"] for h in headers if h["name"].lower() == "from"), "")
+            address = parseaddr(value)[1].lower()
+            local = address.partition("@")[0]
+            own = address == self.settings.gmail_sender.lower()
+            if address and not own and local not in ("mailer-daemon", "postmaster"):
+                return True
+        return False
+
+
+def mark_replies(session: Session, drafter: GmailDrafter) -> int:
+    """Move new/contacted leads whose thread has an incoming message to `replied`."""
+    stmt = select(Lead).where(
+        Lead.gmail_thread_id.is_not(None),
+        Lead.status.in_((LeadStatus.NEW, LeadStatus.CONTACTED)),
+    )
+    found = 0
+    for lead in session.scalars(stmt).all():
+        if drafter.has_reply(lead.gmail_thread_id or ""):
+            lead.status = LeadStatus.REPLIED
+            session.commit()
+            found += 1
+    return found
+
+
+def needs_consent(organizer: Organizer) -> bool:
+    return organizer.country in CONSENT_COUNTRIES or any(
+        e.lower().endswith(CONSENT_TLDS) for e in organizer.emails or []
+    )
 
 
 def create_drafts_for_leads(
@@ -212,10 +295,13 @@ def create_drafts_for_leads(
         )
         .order_by(Lead.score.desc())
     )
+    blocklist = Blocklist.load(session)
     created = 0
     for lead in session.scalars(stmt):
         organizer: Organizer = lead.organizer
-        if not organizer.emails or not organizer.events:
+        if not organizer.emails or not organizer.events or needs_consent(organizer):
+            continue
+        if blocklist.blocks(organizer):
             continue
         upcoming = sorted(
             (e for e in organizer.events if e.start_date and e.start_date >= today),
@@ -231,12 +317,13 @@ def create_drafts_for_leads(
             needs=list(lead.needs or []),
             sender_name=settings.gmail_sender_name or settings.gmail_sender,
         )
-        lead.gmail_draft_id = drafter.create_draft(
+        draft = drafter.create_draft(
             to=organizer.emails[0],
             subject=subject,
             body=body,
             labels=draft_labels(event.region, event.keyword),
         )
+        lead.gmail_draft_id, lead.gmail_thread_id = draft
         session.commit()  # persist each draft id immediately: no duplicate drafts on crash
         created += 1
         log.info("draft created for lead %s (%s)", lead.id, organizer.name)

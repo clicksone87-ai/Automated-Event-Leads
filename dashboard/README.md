@@ -30,7 +30,7 @@ string, so any view can be shared as a link.
 
 ## TODO
 
-- [ ] Sign-in with Supabase Auth, and protect the server actions
+- [x] Sign-in with users stored in Postgres (`api.create_user`)
 - [ ] Organizer detail drawer: score breakdown, notes editor, list of events
 - [ ] A "pipeline health" page backed by a `/runs` API endpoint
 - [ ] Manual dark-mode toggle (the tokens already support `data-theme`)

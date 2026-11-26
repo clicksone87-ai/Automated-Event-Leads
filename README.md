@@ -41,7 +41,7 @@ flowchart LR
   end
 
   sources --> C
-  U1 & U2 --> PG[("Postgres<br/>(Supabase in prod)")]
+  U1 & U2 --> PG[("Postgres<br/>(Docker)")]
   PG --> API["api/ FastAPI"]
   API --> DASH["dashboard/ Next.js"]
   G --> GM["Gmail drafts<br/>(human reviews and sends)"]
@@ -103,7 +103,7 @@ warning is logged.
 
 | Concern       | Variables                                                     |
 | ------------- | ------------------------------------------------------------- |
-| Database      | `DATABASE_URL` (in production, the Supabase Postgres connection string), `SUPABASE_URL` |
+| Database      | `DATABASE_URL` (Postgres in Docker) |
 | Collectors    | `COLLECTORS`, `REDDIT_*`, `SERPAPI_KEY`, `EVENTBRITE_TOKEN`    |
 | Enrichment    | `HUNTER_KEY`, `APOLLO_KEY`                                    |
 | Outreach      | `GMAIL_*`, `DRAFT_MIN_SCORE`, `MAX_DRAFTS_PER_RUN`             |
@@ -125,8 +125,12 @@ Markets and search terms are set in `pipeline/config/countries.yaml` and
 This is a starter scaffold. Each file has `TODO` comments marking the next steps. The main ones:
 
 - [ ] Real collectors: validate Eventbrite and Luma parsing against live responses, and record fixtures for tests
-- [ ] Load the full GeoNames `cities15000` file (`pipeline/scripts/build_geonames.py`)
-- [ ] Apollo enrichment, and re-checking contacts that are out of date
-- [ ] Detect replies from Gmail to move leads to `replied` automatically
-- [ ] Dashboard authentication (Supabase Auth) before deploying anywhere public
+- [x] Load the full GeoNames `cities15000` file (`pipeline/scripts/build_geonames.py`)
+- [x] Re-check contacts after 90 days
+- [ ] Apollo enrichment (skipped: free tier only)
+- [x] Detect replies from Gmail to move leads to `replied` automatically
+- [x] Dashboard login (users stored in Postgres)
+- [x] Events from Facebook and Instagram (search, and Apify when a token is set)
+- [x] IT service requests
+- [x] Serper, Brave (opt-in) and Apify
 - [ ] Deployment targets for `api/` and `dashboard/` (Fly.io, Render or Vercel)

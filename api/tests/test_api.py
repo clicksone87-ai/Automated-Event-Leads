@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
+from pipeline.db.models import DoNotContact, Organizer
+
 
 def test_health(client):
     assert client.get("/health").json() == {"status": "ok"}
@@ -79,3 +81,32 @@ def test_api_token(client, monkeypatch):
     ok = client.get("/events", headers={"Authorization": "Bearer s3cret"})
     assert ok.status_code == 200
     assert client.get("/health").status_code == 200  # health stays open for probes
+
+
+def test_do_not_contact_and_site_issues(client, session_factory):
+    with session_factory() as s:
+        org = s.query(Organizer).filter_by(name="Berlin Sound").one()
+        org.site_check = {"status": "ok", "mobile": False}
+        s.commit()
+        path = f"/organizers/{org.id}"
+    before = client.get(path).json()
+    assert before["emails"] == ["info@bs.test"] and not before["do_not_contact"]
+    assert before["site_issues"] == ["Website is not set up for phones"]
+
+    body = client.patch(path, json={"do_not_contact": True}).json()
+    assert body["do_not_contact"] and body["emails"] == []
+    listed = {o["name"]: o for o in client.get("/organizers").json()["items"]}
+    assert listed["Berlin Sound"]["do_not_contact"]
+    assert not listed["Madrid Arte"]["do_not_contact"]
+
+    body = client.patch(path, json={"do_not_contact": False}).json()
+    assert body["emails"] == ["info@bs.test"] and not body["do_not_contact"]
+    with session_factory() as s:
+        assert s.query(DoNotContact).count() == 0
+    assert client.patch("/organizers/9999", json={"do_not_contact": True}).status_code == 404
+    assert client.patch(path, json={}).status_code == 422
+
+
+def test_do_not_contact_needs_a_login(client, monkeypatch):
+    monkeypatch.setenv("AUTH_REQUIRED", "true")
+    assert client.patch("/organizers/1", json={"do_not_contact": True}).status_code == 401

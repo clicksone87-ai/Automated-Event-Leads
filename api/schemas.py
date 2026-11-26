@@ -87,7 +87,14 @@ class OrganizerOut(ORMModel):
     emails: list[str]
     event_count: int = 0
     next_event_date: date | None = None
+    request_url: str | None = None  # where they asked for IT services
+    site_issues: list[str] = []
+    do_not_contact: bool = False
     lead: LeadOut | None = None
+
+
+class OrganizerUpdate(BaseModel):
+    do_not_contact: bool
 
 
 class OrganizerPage(BaseModel):

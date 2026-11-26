@@ -1,4 +1,4 @@
-# Daily collection run at 02:00 UTC against the production database (Supabase).
+# Manual collection run. The daily run is the `scheduler` service in docker-compose.yml.
 # Every secret is optional except DATABASE_URL; missing integrations are skipped with a warning.
 # Required repo secrets: DATABASE_URL (+ whichever of the keys below you use).
 # TODO: add a weekly "full sweep" schedule with a larger --max-queries.
@@ -6,8 +6,6 @@
 name: Daily collect
 
 on:
-  schedule:
-    - cron: "0 2 * * *"
   workflow_dispatch:
     inputs:
       collectors:
@@ -34,15 +32,21 @@ jobs:
     environment: production
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      COLLECTORS: ${{ vars.COLLECTORS || 'serpapi_google' }}
+      COLLECTORS: ${{ vars.COLLECTORS || 'web_search,social_search,it_requests' }}
       HTTP_USER_AGENT: ${{ vars.HTTP_USER_AGENT || 'event-leads/0.1' }}
       REDDIT_CLIENT_ID: ${{ secrets.REDDIT_CLIENT_ID }}
       REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
       REDDIT_USER_AGENT: ${{ secrets.REDDIT_USER_AGENT }}
       SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+      SERPER_KEY: ${{ secrets.SERPER_KEY }}
+      APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
       EVENTBRITE_TOKEN: ${{ secrets.EVENTBRITE_TOKEN }}
       HUNTER_KEY: ${{ secrets.HUNTER_KEY }}
+      SERPAPI_DAILY_LIMIT: ${{ vars.SERPAPI_DAILY_LIMIT }}
+      SERPAPI_MONTHLY_LIMIT: ${{ vars.SERPAPI_MONTHLY_LIMIT }}
+      SERPAPI_MAX_PAGES: ${{ vars.SERPAPI_MAX_PAGES }}
+      HUNTER_DAILY_LIMIT: ${{ vars.HUNTER_DAILY_LIMIT }}
+      HUNTER_MONTHLY_LIMIT: ${{ vars.HUNTER_MONTHLY_LIMIT }}
       APOLLO_KEY: ${{ secrets.APOLLO_KEY }}
       GMAIL_CLIENT_ID: ${{ secrets.GMAIL_CLIENT_ID }}
       GMAIL_CLIENT_SECRET: ${{ secrets.GMAIL_CLIENT_SECRET }}

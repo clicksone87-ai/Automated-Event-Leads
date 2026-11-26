@@ -1,14 +1,29 @@
-# Local dev stack: postgres -> one-shot pipeline (mock collector) -> api -> dashboard.
-#   docker compose up --build        # full stack, end to end, no secrets required
-#   docker compose up pipeline       # re-run the pipeline against the running db
+# Everything runs in Docker, including Postgres.
+#   docker compose up -d --build                             # database, API, dashboard
+#   docker compose run --rm api python -m api.create_user you@example.com   # first login
+#   docker compose --profile live run --rm pipeline-live     # collect now, keys from .env
+#   docker compose --profile auto up -d scheduler            # collect every day at RUN_HOUR_UTC
+#   docker compose --profile mock up pipeline                # fake data, for development only
 # Host ports are overridable if something else already uses them, e.g.
-#   POSTGRES_PORT=55432 API_PORT=18000 DASHBOARD_PORT=13000 docker compose up --build
-# TODO: add a `pipeline-live` profile that uses real collectors from .env
-# TODO: add pgadmin/adminer under a `tools` profile if a DB UI is wanted
+#   POSTGRES_PORT=55432 API_PORT=18000 DASHBOARD_PORT=13000 docker compose up -d
+# Back up:  docker compose exec -T db pg_dump -U eventleads eventleads > backup.sql
 
 name: event-leads
 
 x-db-url: &db-url postgresql+psycopg://${POSTGRES_USER:-eventleads}:${POSTGRES_PASSWORD:-eventleads}@db:5432/${POSTGRES_DB:-eventleads}
+
+x-live: &live
+  build:
+    context: .
+    dockerfile: pipeline/Dockerfile
+  env_file: .env
+  environment:
+    DATABASE_URL: *db-url
+    COLLECTORS: ${LIVE_COLLECTORS:-web_search,social_search,it_requests,apify_events}
+    RUN_HOUR_UTC: ${RUN_HOUR_UTC:-2}
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
 
 services:
   db:
@@ -18,7 +33,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-eventleads}
       POSTGRES_DB: ${POSTGRES_DB:-eventleads}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      # This computer only: the default password is not meant for a network.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -26,21 +42,45 @@ services:
       interval: 3s
       timeout: 3s
       retries: 30
+    restart: unless-stopped
+
+  migrate:
+    build:
+      context: .
+      dockerfile: pipeline/Dockerfile
+    environment:
+      DATABASE_URL: *db-url
+    command: alembic -c pipeline/alembic.ini upgrade head
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
 
   pipeline:
+    profiles: [mock]
     build:
       context: .
       dockerfile: pipeline/Dockerfile
     environment:
       DATABASE_URL: *db-url
       COLLECTORS: mock
-    command: >
-      sh -c "alembic -c pipeline/alembic.ini upgrade head &&
-             python -m pipeline.run --mock --trigger docker"
+    command: python -m pipeline.run --mock --trigger docker
     depends_on:
-      db:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     restart: "no"
+
+  pipeline-live:
+    <<: *live
+    profiles: [live]
+    command: python -m pipeline.run --trigger docker-live
+    restart: "no"
+
+  scheduler:
+    <<: *live
+    profiles: [auto]
+    command: python -m pipeline.scheduler
+    restart: unless-stopped
 
   api:
     build:
@@ -50,30 +90,31 @@ services:
       DATABASE_URL: *db-url
       API_CORS_ORIGINS: http://localhost:${DASHBOARD_PORT:-3000}
       API_TOKEN: ${API_TOKEN:-}
+      AUTH_REQUIRED: ${AUTH_REQUIRED:-true}
     ports:
-      - "${API_PORT:-8000}:8000"
+      - "127.0.0.1:${API_PORT:-8000}:8000"
     depends_on:
-      db:
-        condition: service_healthy
-      pipeline:
+      migrate:
         condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
       interval: 5s
       timeout: 5s
       retries: 20
+    restart: unless-stopped
 
   dashboard:
     build:
       context: ./dashboard
     environment:
       API_URL: http://api:8000
-      API_TOKEN: ${API_TOKEN:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
     ports:
       - "${DASHBOARD_PORT:-3000}:3000"
     depends_on:
       api:
         condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   pgdata:
