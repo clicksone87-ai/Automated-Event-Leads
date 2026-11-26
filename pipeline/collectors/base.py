@@ -70,6 +70,7 @@ class RawEvent:
     organizer_profile_url: str | None = None
     organizer_socials: dict[str, str] = field(default_factory=dict)
     organizer_email: str | None = None
+    organizer_phone: str | None = None
     raw: dict[str, Any] = field(default_factory=dict)
 
 

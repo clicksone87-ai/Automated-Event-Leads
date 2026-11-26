@@ -49,7 +49,11 @@ def test_mock_run_end_to_end_and_idempotent(settings, session_factory, today):
     with session_factory() as s:
         n_events = s.scalar(select(func.count(Event.id)))
         assert n_events == stats.events_new == stats.clean
-        assert s.scalar(select(func.count(Organizer.id))) == s.scalar(select(func.count(Lead.id)))
+        assert s.scalar(select(func.count(Lead.id))) > 0
+        assert s.scalar(select(func.count(Organizer.id))) >= s.scalar(select(func.count(Lead.id)))
+        for lead in s.scalars(select(Lead)):
+            assert lead.organizer.emails or lead.organizer.phones
+            assert any(e.start_date and e.start_date >= today for e in lead.organizer.events)
         assert s.scalar(select(Run.status)) == RunStatus.SUCCESS
         assert (
             s.scalar(select(func.count(Event.id)).where(Event.start_date < date(2018, 1, 1))) == 0

@@ -55,3 +55,38 @@ def test_score_bounds_and_breakdown():
 
     empty = score_lead(Org(), [], [], TODAY)
     assert empty.score == 0
+
+
+def test_agency_service_tags_for_upcoming_events():
+    @dataclass
+    class RichEv:
+        url: str
+        start_date: date | None
+        title: str = ""
+        keyword: str = ""
+        description: str = ""
+
+    org = Org("https://summit.test", {"instagram": "https://instagram.com/summit"})
+    events = [
+        RichEv(
+            url="https://summit.test/2027",
+            start_date=TODAY + timedelta(days=30),
+            title="Global Fashion & E-Commerce Conference 2027",
+            keyword="conference",
+            description="Apparel showcase and digital art exhibition.",
+        )
+    ]
+    needs = tag_needs(org, events, TODAY)
+    for expected in (
+        "graphic_design",
+        "branding",
+        "presentation_design",
+        "social_media_design",
+        "advertising_marketing",
+        "ecommerce_design",
+        "print_publication",
+        "fashion_apparel",
+        "email_newsletter",
+        "illustration_art",
+    ):
+        assert expected in needs

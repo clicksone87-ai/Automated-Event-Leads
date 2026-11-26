@@ -16,6 +16,7 @@ from typing import Any, ClassVar
 
 from pipeline.collectors.base import Collector, CollectorError, HttpFetcher, RawEvent
 from pipeline.collectors.web_search import query_place
+from pipeline.enricher.contacts import emails_from_text, phones_from_text
 from pipeline.enricher.date_text import date_from_snippet
 from pipeline.settings import Settings
 from pipeline.textutils import fold
@@ -82,6 +83,9 @@ class ApifyFacebookCollector(_ApifyCollector):
             r"^event by\s+", "", item.get("organizedBy") or "", flags=re.IGNORECASE
         )
         profile = next((h["url"] for h in hosts if h.get("url")), None)
+        desc = item.get("description") or ""
+        emails = emails_from_text(desc)
+        phones = phones_from_text(desc)
         return RawEvent(
             source="apify_facebook",
             source_id=str(item.get("id") or "") or None,
@@ -94,9 +98,11 @@ class ApifyFacebookCollector(_ApifyCollector):
             city=location.get("city"),
             address=item.get("address"),
             venue=location.get("name"),
-            description=(item.get("description") or "")[:2000] or None,
+            description=desc[:2000] or None,
             organizer_name=name or None,
             organizer_socials={"facebook": profile} if profile else {},
+            organizer_email=emails[0] if emails else None,
+            organizer_phone=phones[0] if phones else None,
             raw={"id": item.get("id")},
         )
 
@@ -125,6 +131,8 @@ class ApifyInstagramCollector(_ApifyCollector):
         owner = item.get("ownerUsername")
         if not found or not owner or not item.get("url"):
             return None
+        emails = emails_from_text(caption)
+        phones = phones_from_text(caption)
         return RawEvent(
             source="apify_instagram",
             source_id=item.get("shortCode"),
@@ -140,5 +148,7 @@ class ApifyInstagramCollector(_ApifyCollector):
             description=caption[:500],
             organizer_name=item.get("ownerFullName") or owner,
             organizer_socials={"instagram": f"https://www.instagram.com/{owner}/"},
+            organizer_email=emails[0] if emails else None,
+            organizer_phone=phones[0] if phones else None,
             raw={"id": item.get("id")},
         )

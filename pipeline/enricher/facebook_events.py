@@ -24,6 +24,7 @@ from pipeline.collectors.apify import ApifyFacebookCollector
 from pipeline.config import load_countries
 from pipeline.db.models import Event
 from pipeline.db.repository import upsert_organizer
+from pipeline.enricher.contacts import emails_from_text, phones_from_text
 from pipeline.textutils import clean_text, is_platform
 
 log = logging.getLogger(__name__)
@@ -88,11 +89,16 @@ def _apply(session: Session, event: Event, item: dict[str, Any], today: date) ->
     if not name:
         return None
     ticket = (item.get("ticketsInfo") or {}).get("buyUrl")
+    desc = item.get("description") or ""
+    emails = emails_from_text(desc)
+    phones = phones_from_text(desc)
     clean = CleanEvent(
         source=event.source, url=event.url, title=event.title, country=event.country,
         region=event.region, keyword=event.keyword, lang=event.lang, organizer_name=name,
         organizer_profile_url=ticket if ticket and is_platform(ticket) else None,
         organizer_socials={"facebook": page} if page else {},
+        organizer_email=emails[0] if emails else None,
+        organizer_phone=phones[0] if phones else None,
     )  # fmt: skip
     org = upsert_organizer(session, clean)
     if org is None:

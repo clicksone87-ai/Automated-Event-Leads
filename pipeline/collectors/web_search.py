@@ -21,6 +21,7 @@ from pipeline.collectors.serpapi_web import (
     is_roundup,
 )
 from pipeline.config import country_name, load_countries, load_keywords
+from pipeline.enricher.contacts import emails_from_text, phones_from_text
 from pipeline.enricher.date_text import date_from_snippet
 from pipeline.search import Hit, WebSearch, configured
 from pipeline.textutils import classify_link, social_platform
@@ -131,6 +132,8 @@ def parse_social(
     else:
         return None
     start, end = found or (None, None)
+    emails = emails_from_text(hit.snippet)
+    phones = phones_from_text(hit.snippet)
     return RawEvent(
         source=source,
         url=hit.url,
@@ -144,6 +147,8 @@ def parse_social(
         description=hit.snippet or None,
         organizer_name=organizer,
         organizer_socials=socials,
+        organizer_email=emails[0] if emails else None,
+        organizer_phone=phones[0] if phones else None,
         raw={"provider": hit.provider, "platform": platform},
     )
 

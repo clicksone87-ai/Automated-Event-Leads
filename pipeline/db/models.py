@@ -120,6 +120,7 @@ class ServiceRequest(TimestampMixin, Base):
         index=True,
     )
     contact_email: Mapped[str | None] = mapped_column(String(320))
+    contact_phone: Mapped[str | None] = mapped_column(String(60))
     posted: Mapped[str | None] = mapped_column(String(100))
     query: Mapped[str] = mapped_column(String(300))
     first_seen_run_id: Mapped[int | None] = mapped_column(
@@ -178,6 +179,7 @@ class Organizer(TimestampMixin, Base):
     profile_url: Mapped[str | None] = mapped_column(String(1000))
     socials: Mapped[dict] = mapped_column(JSON, default=dict)
     emails: Mapped[list[str]] = mapped_column(JSON, default=list)
+    phones: Mapped[list[str]] = mapped_column(JSON, default=list)
     contact_page: Mapped[str | None] = mapped_column(String(1000))
     contacts_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     site_check: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
@@ -188,6 +190,10 @@ class Organizer(TimestampMixin, Base):
     events: Mapped[list[Event]] = relationship(back_populates="organizer")
     lead: Mapped[Lead | None] = relationship(back_populates="organizer", uselist=False)
     requests: Mapped[list[ServiceRequest]] = relationship(back_populates="organizer")
+
+    @property
+    def has_contact(self) -> bool:
+        return bool(self.emails or self.phones)
 
 
 class Event(TimestampMixin, Base):

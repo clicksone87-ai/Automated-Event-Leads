@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import httpx
 import pytest
@@ -193,7 +193,7 @@ def test_one_crash_does_not_stop_the_rest(settings, session_factory, today, monk
 
 def test_findings_become_needs_and_unchecked_leads_do_not_change(session_factory, today):
     with session_factory() as s:
-        row = org(s, event=today + timedelta(days=30))
+        row = org(s, emails=["info@x.test"], event=today + timedelta(days=30))
         before = tag_needs(row, row.events, today)
         assert "website" not in before and "ticketing" not in before
         row.site_check = {"status": "ok", "https": True, "mobile": False, "tickets": False}
@@ -230,7 +230,7 @@ def test_script_visit_checks_and_scores(settings, session_factory, monkeypatch, 
     monkeypatch.setattr(check_websites, "get_settings", lambda: settings)
     monkeypatch.setattr(check_websites, "make_fetcher", lambda s: http)
     with session_factory() as s:
-        org(s)
+        org(s, emails=["info@x.test"], event=date.today() + timedelta(days=30))
     assert check_websites.main(["--visit"]) == 0
     assert "Website is not set up for phones" in capsys.readouterr().out
     with session_factory() as s:

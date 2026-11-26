@@ -20,7 +20,11 @@ from pipeline.budget import BudgetExceeded
 from pipeline.collectors.base import CollectorError, HttpFetcher
 from pipeline.config import active_countries, country_name, load_countries
 from pipeline.db.models import Organizer, ServiceRequest
-from pipeline.enricher.contacts import emails_from_html, rank_emails
+from pipeline.enricher.contacts import (
+    emails_from_html,
+    phones_from_html,
+    rank_emails,
+)
 from pipeline.enricher.organizer import organizer_key
 from pipeline.privacy import allowed_emails
 from pipeline.search import Hit, WebSearch
@@ -31,13 +35,13 @@ log = logging.getLogger(__name__)
 
 TEMPLATES: dict[str, tuple[str, ...]] = {
     "en": (
-        '"looking for" web developer event website {place}',
-        '"request for proposals" conference OR festival website redesign deadline {place}',
-        "site:facebook.com need website OR app for my event {place}",
-        '"issued an RFP" OR "invites proposals" event website OR app {place}',
-        "site:instagram.com looking for developer event website {place}",
-        "site:linkedin.com/posts looking for agency event website OR app {place}",
-        '"need help" event registration website developer {place}',
+        '"looking for" web developer OR designer event website {place}',
+        '"request for proposals" conference OR festival branding OR website design {place}',
+        "site:facebook.com need website OR graphic design OR branding for my event {place}",
+        '"issued an RFP" OR "invites proposals" event branding OR website OR app {place}',
+        "site:instagram.com looking for designer OR developer event {place}",
+        "site:linkedin.com/posts looking for agency event branding OR design OR website {place}",
+        '"need help" event motion graphics OR video OR registration website {place}',
     ),
     "es": (
         "busco desarrollador web para evento {place}",
@@ -116,6 +120,55 @@ SERVICES: dict[str, re.Pattern[str]] = {
     "software": _words(
         "event management (?:software|system|platform)", r"software develop\w+", "crm",
         "it (?:support|services)",
+    ),
+    "graphic_design": _words(
+        "graphic design(?:er)?", "posters?", "flyers?", "banners?", "visual design",
+        "diseno grafico", "design grafico", "grafikdesign", "graphiste", "grafica", "تصميم جرافيك",
+    ),
+    "branding": _words(
+        "branding", "brand identity", "visual identity", "logo design", "rebrand(?:ing)?",
+        "identidad de marca", "identidade visual", "markenidentitat", "identite visuelle", "هوية بصرية",
+    ),
+    "ui_ux": _words(
+        r"ui\s*/?\s*ux", "ux design(?:er)?", "ui design(?:er)?", "user interface", "user experience",
+        "wireframes?", "prototypes?",
+    ),
+    "presentation_design": _words(
+        "presentation design(?:er)?", "pitch deck", "slide deck", "keynote slides?",
+        "powerpoint design", "speaker slides?",
+    ),
+    "social_media_design": _words(
+        "social media design(?:er)?", "social media graphics?", "social creatives?",
+        "instagram graphics?", "carousel design",
+    ),
+    "motion_animation": _words(
+        "motion graphics?", "animation", "animated video", "2d animation", "3d animation",
+        "motion design(?:er)?",
+    ),
+    "video_multimedia": _words(
+        "video edit(?:ing|or)?", "promo video", "event video", "multimedia design",
+        "video production", "aftermovie",
+    ),
+    "illustration_art": _words(
+        "illustration", "illustrator", "digital art", "key visual", "custom artwork",
+    ),
+    "advertising_marketing": _words(
+        "advertising design", "marketing design", "ad creatives?", "campaign design",
+        "marketing collateral",
+    ),
+    "ecommerce_design": _words(
+        "e-?commerce design", "online store", "merch store", "shopify", "woocommerce",
+    ),
+    "print_publication": _words(
+        "print design", "publication design", "brochures?", "booklets?", "programmes?",
+        "event signage", "catalog(?:ue)?",
+    ),
+    "fashion_apparel": _words(
+        "apparel design", "fashion design", "merch(?:andise)? design", "t-shirt design",
+        "event merch", "uniforms?",
+    ),
+    "email_newsletter": _words(
+        "email design", "newsletter design", "email template", "edm design",
     ),
 }  # fmt: skip
 EVENT = _words(
@@ -253,7 +306,9 @@ def find_requests(
             ).path.lower().endswith(".pdf")
             if is_new and readable and pages < max_pages:
                 pages += 1
-                row.contact_email = _contact(http, row.url, country)
+                email, phone = _contact(http, row.url, country)
+                row.contact_email = email
+                row.contact_phone = phone
             asking.add(link_organizer(session, row).id)
         session.commit()
     return seen, created, asking
@@ -288,25 +343,29 @@ def link_organizer(session: Session, row: ServiceRequest) -> Organizer:
         )
         if org is None:
             org = Organizer(
-                name=name, normalized_name=key, country=row.country, socials={}, emails=[]
+                name=name, normalized_name=key, country=row.country, socials={},
+                emails=[], phones=[],
             )
             session.add(org)
             session.flush()
         row.organizer_id = org.id
     if row.contact_email and row.contact_email not in (org.emails or []):
         org.emails = [*(org.emails or []), row.contact_email]
+    if row.contact_phone and row.contact_phone not in (org.phones or []):
+        org.phones = [*(org.phones or []), row.contact_phone]
     session.flush()
     return org
 
 
-def _contact(http: HttpFetcher, url: str, country: str) -> str | None:
+def _contact(http: HttpFetcher, url: str, country: str) -> tuple[str | None, str | None]:
     try:
-        emails = emails_from_html(http.get_html(url))
+        html = http.get_html(url)
     except CollectorError as exc:
         log.info("it_requests contact: %s", exc)
-        return None
-    ranked = rank_emails(allowed_emails(country, emails), host_of(url))
-    return ranked[0] if ranked else None
+        return None, None
+    ranked = rank_emails(allowed_emails(country, emails_from_html(html)), host_of(url))
+    phones = phones_from_html(html)
+    return (ranked[0] if ranked else None), (phones[0] if phones else None)
 
 
 def _upsert(

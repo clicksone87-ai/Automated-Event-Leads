@@ -10,16 +10,28 @@ import { setDoNotContact, updateLeadStatus } from "./actions";
 
 export const dynamic = "force-dynamic";
 
-const PARAMS = ["q", "country", "status", "has_email", "need", "sort", "order", "offset"] as const;
+const PARAMS = [
+  "q",
+  "country",
+  "status",
+  "has_contact",
+  "has_email",
+  "need",
+  "sort",
+  "order",
+  "offset",
+] as const;
 
 export default async function OrganizersPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const params = pickParams(await searchParams, PARAMS);
+  const rawParams = await searchParams;
+  const params = pickParams(rawParams, PARAMS);
+  if (rawParams.has_contact === undefined) params.has_contact = "true";
   params.sort ||= "score";
-  params.order ||= "asc";
+  params.order ||= "desc";
   const [page, facets] = await Promise.all([
     api.organizers({ ...params, limit: "50" }),
     api.facets(),
@@ -55,6 +67,15 @@ export default async function OrganizersPage({
             options: LEAD_STATUSES.map((s) => ({ value: s, label: humanize(s) })),
           },
           {
+            name: "has_contact",
+            label: "Contact info",
+            type: "select",
+            options: [
+              { value: "true", label: "Has email or phone" },
+              { value: "false", label: "No contact" },
+            ],
+          },
+          {
             name: "has_email",
             label: "Email",
             type: "select",
@@ -70,7 +91,7 @@ export default async function OrganizersPage({
             options: [
               { value: "design", label: "Any design" },
               { value: "it", label: "Any IT service" },
-              { value: "asked", label: "Asked for IT services" },
+              { value: "asked", label: "Asked for services" },
               ...NEEDS.map((n) => ({ value: n, label: humanize(n) })),
             ],
           },
@@ -168,7 +189,10 @@ export default async function OrganizersPage({
                     {o.do_not_contact ? (
                       <span className="font-medium">Do not contact</span>
                     ) : (
-                      (o.emails[0] ?? "–")
+                      <div className="space-y-0.5">
+                        <div>{o.emails[0] ?? (o.phones[0] ? "" : "–")}</div>
+                        {o.phones[0] ? <div className="text-xs">{o.phones[0]}</div> : null}
+                      </div>
                     )}
                     <form action={setDoNotContact}>
                       <input type="hidden" name="organizerId" value={o.id} />

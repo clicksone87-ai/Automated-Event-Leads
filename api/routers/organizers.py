@@ -64,7 +64,7 @@ def _organizer_out(
             "request_url": _request_url(org),
             "site_issues": [SITE_ISSUES[i] for i in site_issues(org)],
             "do_not_contact": blocked,
-            **({"emails": []} if blocked else {}),
+            **({"emails": [], "phones": []} if blocked else {}),
             "lead": LeadOut.model_validate(lead) if lead else None,
         }
     )
@@ -78,6 +78,7 @@ def list_organizers(
     status: LeadStatus | None = None,
     min_score: float | None = None,
     has_email: bool | None = None,
+    has_contact: bool | None = None,
     need: Annotated[str | None, Query(max_length=30)] = None,
     sort: Literal["score", "events", "name", "next_event"] = "score",
     order: Literal["asc", "desc"] = "desc",
@@ -104,6 +105,13 @@ def list_organizers(
         # TODO: use jsonb_array_length once the column is JSONB.
         emails_text = func.coalesce(cast(Organizer.emails, String), "[]")
         stmt = stmt.where((emails_text != "[]") if has_email else (emails_text == "[]"))
+    if has_contact is not None:
+        emails_text = func.coalesce(cast(Organizer.emails, String), "[]")
+        phones_text = func.coalesce(cast(Organizer.phones, String), "[]")
+        if has_contact:
+            stmt = stmt.where(or_(emails_text != "[]", phones_text != "[]"))
+        else:
+            stmt = stmt.where(emails_text == "[]", phones_text == "[]")
 
     if need:
         groups = {"design": DESIGN_NEEDS, "it": IT_NEEDS}

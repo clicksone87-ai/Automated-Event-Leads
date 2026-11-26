@@ -24,6 +24,7 @@ from bs4 import BeautifulSoup
 
 from pipeline.cleaner.normalize import CleanEvent, parse_date
 from pipeline.collectors.base import CollectorError, HttpFetcher, jsonld_events, parse_jsonld
+from pipeline.enricher.contacts import normalize_phone, phones_from_html
 from pipeline.enricher.date_text import date_from_page, date_from_snippet
 from pipeline.textutils import classify_link, clean_text, fold, social_platform
 
@@ -85,6 +86,7 @@ class OrganizerInfo:
     profile_url: str | None = None
     socials: dict[str, str] = field(default_factory=dict)
     email: str | None = None
+    phone: str | None = None
     start: str | None = None
     end: str | None = None
     site_name: str | None = None  # og:site_name
@@ -126,6 +128,8 @@ def extract_organizer(html: str, page_url: str) -> OrganizerInfo:
                 info.add_link(str(same_as))
             if isinstance(org.get("email"), str):
                 info.email = info.email or org["email"].removeprefix("mailto:").strip().lower()
+            if isinstance(org.get("telephone"), str):
+                info.phone = info.phone or normalize_phone(org["telephone"])
 
     soup = BeautifulSoup(html, "html.parser")
     info.is_news = any(
@@ -150,6 +154,10 @@ def extract_organizer(html: str, page_url: str) -> OrganizerInfo:
             info.name = clean_text(name_node.get_text(" ", strip=True), 120)
             for a in node.select("a[href]"):
                 info.add_link(urljoin(page_url, str(a["href"])))
+                if not info.phone and str(a["href"]).lower().startswith("tel:"):
+                    info.phone = normalize_phone(str(a["href"])[4:])
+    if not info.phone and (phones := phones_from_html(html)):
+        info.phone = phones[0]
     return info
 
 
@@ -198,6 +206,7 @@ class OrganizerEnricher:
             event.organizer_profile_url = event.organizer_profile_url or info.profile_url
             event.organizer_socials = {**info.socials, **event.organizer_socials}
             event.organizer_email = event.organizer_email or info.email
+            event.organizer_phone = event.organizer_phone or info.phone
             if event.start_date is None and info.start:
                 event.start_date = parse_date(info.start, today=today)
                 event.end_date = parse_date(info.end, today=today) if event.start_date else None

@@ -31,6 +31,7 @@ HEADER = [
     "needs",
     "website",
     "emails",
+    "phones",
     "events",
     "next_event",
     "next_event_date",
@@ -49,6 +50,8 @@ def lead_rows(session: Session, today: date) -> list[list[str | float | int]]:
     rows: list[list[str | float | int]] = []
     for lead in session.scalars(stmt):
         org = lead.organizer
+        if not (org.emails or org.phones):
+            continue
         blocked = blocklist.blocks(org)
         upcoming = sorted(
             (e for e in org.events if e.start_date and e.start_date >= today),
@@ -65,6 +68,7 @@ def lead_rows(session: Session, today: date) -> list[list[str | float | int]]:
                 ", ".join(lead.needs or []),
                 org.website or "",
                 "" if blocked else ", ".join(org.emails or []),
+                "" if blocked else ", ".join(org.phones or []),
                 len(org.events),
                 nxt.title if nxt else "",
                 nxt.start_date.isoformat() if nxt and nxt.start_date else "",

@@ -17,7 +17,7 @@ from __future__ import annotations
 import logging
 import re
 from dataclasses import dataclass, field
-from urllib.parse import urljoin
+from urllib.parse import parse_qs, urljoin, urlsplit
 
 from bs4 import BeautifulSoup
 
@@ -39,16 +39,35 @@ CONTACT_LINK_RE = re.compile(
     r"contact|kontakt|contacto|contato|contatti|impressum|imprint|nous-contacter|chi-siamo",
     re.IGNORECASE,
 )
+PHONE_LABEL_RE = re.compile(
+    r"(?:tel(?:efon[eo]?|efone)?|tél|tlf|phone|mobile|cell|whatsapp|wa|call|هاتف|جوال|واتساب)"
+    r"[\s:./#-]*(\+?\d[\d\s().-]{6,20}\d)",
+    re.IGNORECASE,
+)
+INTL_PHONE_RE = re.compile(r"(?<!\w)(\+\d{1,3}[\s.-]?\(?\d{1,4}\)?(?:[\s.-]?\d{2,5}){2,4})(?!\w)")
+DATE_LIKE_RE = re.compile(r"^\d{4}[-/]\d{2}[-/]\d{2}$")
 
 
-def emails_from_html(html: str) -> list[str]:
-    soup = BeautifulSoup(html, "html.parser")
-    found: list[str] = []
-    for a in soup.select('a[href^="mailto:" i]'):
-        found.append(str(a["href"])[7:].split("?")[0])
-    found.extend(EMAIL_RE.findall(soup.get_text(" ")))
+def normalize_phone(raw: str | None) -> str | None:
+    if not raw:
+        return None
+    text = raw.strip().split("?")[0].split(";")[0]
+    if DATE_LIKE_RE.match(text):
+        return None
+    has_plus = text.startswith("+") or text.startswith("00")
+    digits = re.sub(r"\D", "", text)
+    if text.startswith("00") and len(digits) > 9:
+        digits = digits[2:]
+    if not (7 <= len(digits) <= 15) or len(set(digits)) == 1:
+        return None
+    if len(digits) == 8 and digits.startswith(("19", "20")):  # YYYYMMDD date
+        return None
+    return f"+{digits}" if has_plus else digits
+
+
+def _clean_emails(candidates: list[str]) -> list[str]:
     out: list[str] = []
-    for email in (e.strip().lower() for e in found):
+    for email in (e.strip().lower() for e in candidates):
         domain = email.rsplit("@", 1)[-1]
         if (
             EMAIL_RE.fullmatch(email)
@@ -57,6 +76,55 @@ def emails_from_html(html: str) -> list[str]:
             and email not in out
         ):
             out.append(email)
+    return out
+
+
+def emails_from_text(text: str) -> list[str]:
+    return _clean_emails(EMAIL_RE.findall(text or ""))
+
+
+def emails_from_html(html: str) -> list[str]:
+    soup = BeautifulSoup(html, "html.parser")
+    found: list[str] = []
+    for a in soup.select('a[href^="mailto:" i]'):
+        found.append(str(a["href"])[7:].split("?")[0])
+    found.extend(EMAIL_RE.findall(soup.get_text(" ")))
+    return _clean_emails(found)
+
+
+def phones_from_text(text: str) -> list[str]:
+    if not text:
+        return []
+    candidates = [m.group(1) for m in PHONE_LABEL_RE.finditer(text)]
+    candidates.extend(m.group(1) for m in INTL_PHONE_RE.finditer(text))
+    out: list[str] = []
+    for cand in candidates:
+        if (phone := normalize_phone(cand)) and phone not in out:
+            out.append(phone)
+    return out
+
+
+def phones_from_html(html: str) -> list[str]:
+    soup = BeautifulSoup(html, "html.parser")
+    candidates: list[str] = []
+    for a in soup.select('a[href^="tel:" i]'):
+        candidates.append(str(a["href"])[4:])
+    for a in soup.select("a[href]"):
+        href = str(a["href"])
+        parts = urlsplit(href)
+        host = (parts.hostname or "").lower()
+        if host in ("wa.me", "www.wa.me") and parts.path.strip("/"):
+            candidates.append("+" + parts.path.strip("/").split("/")[0])
+        elif host.endswith("whatsapp.com"):
+            if phone := parse_qs(parts.query).get("phone", [None])[0]:
+                candidates.append("+" + phone.lstrip("+"))
+    text = soup.get_text(" ")
+    candidates.extend(m.group(1) for m in PHONE_LABEL_RE.finditer(text))
+    candidates.extend(m.group(1) for m in INTL_PHONE_RE.finditer(text))
+    out: list[str] = []
+    for cand in candidates:
+        if (phone := normalize_phone(cand)) and phone not in out:
+            out.append(phone)
     return out
 
 
@@ -74,6 +142,7 @@ def rank_emails(emails: list[str], domain: str | None) -> list[str]:
 @dataclass
 class ContactResult:
     emails: list[str] = field(default_factory=list)
+    phones: list[str] = field(default_factory=list)
     contact_page: str | None = None
     sources: list[str] = field(default_factory=list)
     deferred: bool = False  # Hunter allowance used up; try again on a later run
@@ -91,15 +160,18 @@ class ContactFinder:
         try:
             html = self.http.get_html(website)
             result.emails += emails_from_html(html)
+            result.phones += phones_from_html(html)
             soup = BeautifulSoup(html, "html.parser")
             for a in soup.select("a[href]"):
                 href = urljoin(website, str(a["href"]))
                 text = f"{href} {a.get_text(' ', strip=True)}"
                 if host_of(href) == domain and CONTACT_LINK_RE.search(text):
                     result.contact_page = href
-                    result.emails += emails_from_html(self.http.get_html(href))
+                    contact_html = self.http.get_html(href)
+                    result.emails += emails_from_html(contact_html)
+                    result.phones += phones_from_html(contact_html)
                     break
-            if result.emails:
+            if result.emails or result.phones:
                 result.sources.append("website")
         except CollectorError as exc:
             log.info("contacts: %s", exc)
@@ -116,6 +188,7 @@ class ContactFinder:
                 result.deferred = True
 
         result.emails = rank_emails(result.emails, domain)[:5]
+        result.phones = list(dict.fromkeys(result.phones))[:5]
         return result
 
     def hunter(self, domain: str, min_confidence: int = 70) -> list[str]:

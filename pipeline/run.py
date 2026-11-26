@@ -41,7 +41,7 @@ from pipeline.collectors import build_collectors
 from pipeline.collectors.apify import ApifyFacebookCollector
 from pipeline.collectors.base import Collector, CollectorError, HttpFetcher, RawEvent
 from pipeline.config import active_countries, load_countries, load_keywords
-from pipeline.db.models import Organizer, Run, RunStatus
+from pipeline.db.models import Lead, LeadStatus, Organizer, Run, RunStatus
 from pipeline.db.repository import upsert_event, upsert_lead, upsert_organizer
 from pipeline.db.session import make_sessionmaker
 from pipeline.enricher import apollo
@@ -248,12 +248,47 @@ def find_contacts(
         if blocklist.blocks(org):
             continue
         result = finder.find(org.website or "")
+        found_new = False
         if emails := allowed_emails(org.country, result.emails):
-            org.emails = list(dict.fromkeys([*(org.emails or []), *emails]))
+            merged = list(dict.fromkeys([*(org.emails or []), *emails]))
+            if merged != (org.emails or []):
+                org.emails = merged
+                found_new = True
+        if result.phones:
+            merged_phones = list(dict.fromkeys([*(org.phones or []), *result.phones]))
+            if merged_phones != (org.phones or []):
+                org.phones = merged_phones
+                found_new = True
+        if found_new:
             stats.contacts_found += 1
         org.contact_page = result.contact_page or org.contact_page
         if not result.deferred:
             org.contacts_checked_at = datetime.now(UTC)
+
+
+def _is_eligible_lead(org: Organizer, today: date) -> bool:
+    """Only keep leads with contact info (email or phone) and upcoming events or a request."""
+    if not (org.emails or org.phones):
+        return False
+    return bool(org.requests) or any(e.start_date and e.start_date >= today for e in org.events)
+
+
+def prune_unusable_leads(session: Session, today: date) -> int:
+    """Delete unworked (status=new, no draft) leads that lack contact info or upcoming events."""
+    stmt = (
+        select(Lead)
+        .where(Lead.status == LeadStatus.NEW, Lead.gmail_draft_id.is_(None))
+        .options(
+            selectinload(Lead.organizer).selectinload(Organizer.events),
+            selectinload(Lead.organizer).selectinload(Organizer.requests),
+        )
+    )
+    removed = 0
+    for lead in session.scalars(stmt).all():
+        if not _is_eligible_lead(lead.organizer, today):
+            session.delete(lead)
+            removed += 1
+    return removed
 
 
 def score_organizers(
@@ -263,9 +298,17 @@ def score_organizers(
     stmt = (
         select(Organizer)
         .where(Organizer.id.in_(organizer_ids))
-        .options(selectinload(Organizer.events), selectinload(Organizer.requests))
+        .options(
+            selectinload(Organizer.events),
+            selectinload(Organizer.requests),
+            selectinload(Organizer.lead),
+        )
     )
     for org in session.scalars(stmt):
+        if not _is_eligible_lead(org, today):
+            if org.lead and org.lead.status == LeadStatus.NEW and org.lead.gmail_draft_id is None:
+                session.delete(org.lead)
+            continue
         requested = sorted({s for r in org.requests for s in r.services})
         needs = tag_needs(org, org.events, today, requested)
         result = score_lead(org, org.events, needs, today)

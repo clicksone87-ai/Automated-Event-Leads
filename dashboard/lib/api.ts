@@ -63,6 +63,7 @@ export interface Organizer {
   profile_url: string | null;
   socials: Record<string, string>;
   emails: string[];
+  phones: string[];
   event_count: number;
   next_event_date: string | null;
   request_url: string | null;
@@ -74,6 +75,19 @@ export interface Organizer {
 export const NEEDS = [
   "poster",
   "carousel",
+  "graphic_design",
+  "branding",
+  "ui_ux",
+  "presentation_design",
+  "social_media_design",
+  "motion_animation",
+  "video_multimedia",
+  "illustration_art",
+  "advertising_marketing",
+  "ecommerce_design",
+  "print_publication",
+  "fashion_apparel",
+  "email_newsletter",
   "landing_page",
   "website",
   "app",

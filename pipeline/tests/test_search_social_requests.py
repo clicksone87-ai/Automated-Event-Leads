@@ -260,6 +260,10 @@ def test_apify_parsing_keeps_only_event_facts(today):
         ("Appel d'offres site internet du festival", ["website"]),
         ("We need live streaming for our festival, plus a registration system",
          ["registration", "streaming"]),
+        ("Looking for a branding and graphic design agency for our 2027 conference",
+         ["graphic_design", "branding"]),
+        ("We need motion graphics and presentation design for our summit",
+         ["presentation_design", "motion_animation"]),
     ],
 )  # fmt: skip
 def test_classifier_accepts_requests(title, services, today):
@@ -328,13 +332,16 @@ def test_requests_are_stored_once_and_status_survives(both, session_factory, tod
         score_organizers(s, asking, today, RunStats())
         s.commit()
         web = rows["web"].organizer
+        fb = rows["facebook"].organizer
         assert web.emails == ["info@org.test"]
         assert web.lead.needs == ["website"] and web.lead.score == rows["web"].score
+        assert fb.lead is None  # no contact info -> no lead created
         web.lead.status = LeadStatus.REPLIED
         s.commit()
         assert run()[1:] == (0, asking)
         score_organizers(s, asking, today, RunStats())
         assert web.lead.status == LeadStatus.REPLIED
+        assert fb.lead is None
     assert opened == ["org.test"]
 
 

@@ -85,6 +85,7 @@ class OrganizerOut(ORMModel):
     profile_url: str | None
     socials: dict[str, str]
     emails: list[str]
+    phones: list[str] = []
     event_count: int = 0
     next_event_date: date | None = None
     request_url: str | None = None  # where they asked for IT services

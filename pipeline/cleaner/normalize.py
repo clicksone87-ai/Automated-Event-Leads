@@ -69,6 +69,7 @@ class CleanEvent:
     organizer_profile_url: str | None = None
     organizer_socials: dict[str, str] = field(default_factory=dict)
     organizer_email: str | None = None
+    organizer_phone: str | None = None
     raw: dict[str, Any] = field(default_factory=dict)
 
 
@@ -227,6 +228,7 @@ def normalize_event(raw: RawEvent, *, today: date) -> tuple[CleanEvent | None, s
             organizer_profile_url=raw.organizer_profile_url,
             organizer_socials=dict(raw.organizer_socials),
             organizer_email=(raw.organizer_email or "").strip().lower() or None,
+            organizer_phone=(raw.organizer_phone or "").strip() or None,
             raw=raw.raw,
         ),
         None,

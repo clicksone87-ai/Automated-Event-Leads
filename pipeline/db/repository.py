@@ -37,7 +37,7 @@ def upsert_organizer(session: Session, event: CleanEvent) -> Organizer | None:
     if org is None:
         org = Organizer(
             name=event.organizer_name, normalized_name=key, country=event.country, socials={},
-            emails=[],
+            emails=[], phones=[],
         )  # fmt: skip
         session.add(org)
 
@@ -54,6 +54,8 @@ def upsert_organizer(session: Session, event: CleanEvent) -> Organizer | None:
         org.socials = {**event.organizer_socials, **(org.socials or {})}
     if event.organizer_email and event.organizer_email not in (org.emails or []):
         org.emails = [*(org.emails or []), event.organizer_email]
+    if event.organizer_phone and event.organizer_phone not in (org.phones or []):
+        org.phones = [*(org.phones or []), event.organizer_phone]
     session.flush()
     return org
 

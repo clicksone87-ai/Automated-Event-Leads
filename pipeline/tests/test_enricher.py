@@ -5,7 +5,13 @@ from __future__ import annotations
 import httpx
 
 from pipeline.collectors.base import HttpFetcher
-from pipeline.enricher.contacts import ContactFinder, emails_from_html, rank_emails
+from pipeline.enricher.contacts import (
+    ContactFinder,
+    emails_from_html,
+    normalize_phone,
+    phones_from_html,
+    rank_emails,
+)
 from pipeline.enricher.organizer import extract_organizer, organizer_key
 
 PAGE = """
@@ -62,3 +68,14 @@ def test_contact_finder_follows_contact_page():
     result = ContactFinder(http).find("https://org.test/")
     assert result.emails == ["hallo@org.test"]
     assert result.contact_page == "https://org.test/kontakt"
+
+
+def test_phones_extraction_and_normalization():
+    html = """
+    <a href="tel:+971 50 123 4567">Call</a>
+    <a href="https://wa.me/447700900123">WhatsApp</a>
+    <p>Event 2027-05-01 | Tel: +1 (416) 555-0199</p>
+    """
+    assert phones_from_html(html) == ["+971501234567", "+447700900123", "+14165550199"]
+    assert normalize_phone("2027-05-01") is None
+    assert normalize_phone("00000000") is None

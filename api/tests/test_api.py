@@ -60,8 +60,10 @@ def test_organizers_list_and_detail(client):
     assert [o["name"] for o in page["items"]] == ["Berlin Sound", "Madrid Arte"]
     assert page["items"][0]["event_count"] == 2
     assert client.get("/organizers", params={"has_email": True}).json()["total"] == 1
+    assert client.get("/organizers", params={"has_contact": True}).json()["total"] == 1
     detail = client.get(f"/organizers/{page['items'][0]['id']}").json()
     assert len(detail["events"]) == 2 and detail["lead"]["score"] == 80
+    assert detail["phones"] == []
 
 
 def test_patch_lead_status(client):
