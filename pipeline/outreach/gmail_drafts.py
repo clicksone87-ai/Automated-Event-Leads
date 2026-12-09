@@ -17,10 +17,14 @@ No drafts are made where cold B2B email needs prior consent (docs/sources-and-te
 from __future__ import annotations
 
 import base64
+import imaplib
 import logging
+import re
+import ssl
 from datetime import date
 from email.message import EmailMessage
-from email.utils import formataddr, parseaddr
+from email.policy import SMTP
+from email.utils import formataddr, make_msgid, parseaddr
 from pathlib import Path
 from string import Template
 from typing import NamedTuple
@@ -245,6 +249,56 @@ def draft_labels(region: str, keyword: str, stage: str = "new") -> list[str]:
     ]
 
 
+def _draft_message(settings: Settings, to: str, subject: str, body: str) -> EmailMessage:
+    message = EmailMessage()
+    message["To"] = to
+    message["From"] = formataddr((settings.gmail_sender_name or "", settings.gmail_sender))
+    message["Subject"] = subject
+    message.set_content(body)
+    return message
+
+
+class ImapDrafter:
+    """Append an unsent message to Gmail's advertised Drafts mailbox."""
+
+    def __init__(self, settings: Settings) -> None:
+        self.settings = settings
+
+    def __enter__(self) -> ImapDrafter:
+        self.client = imaplib.IMAP4_SSL(
+            "imap.gmail.com", ssl_context=ssl.create_default_context(), timeout=20
+        )
+        try:
+            self.client.login(self.settings.gmail_sender, self.settings.gmail_app_password)
+            status, rows = self.client.list()
+            if status == "OK":
+                for row in rows:
+                    if not isinstance(row, bytes):
+                        continue
+                    match = re.fullmatch(rb'\(([^)]*)\) (?:NIL|"[^"]*") (.+)', row)
+                    if match and b"\\drafts" in match[1].lower().split():
+                        self.folder = match[2]
+                        return self
+            raise RuntimeError("Gmail did not advertise a Drafts folder")
+        except Exception:
+            self.client.logout()
+            raise
+
+    def __exit__(self, *exc: object) -> None:
+        self.client.logout()
+
+    def create_draft(self, *, to: str, subject: str, body: str, labels: list[str]) -> Draft:
+        message = _draft_message(self.settings, to, subject, body)
+        message_id = make_msgid(domain="event-leads.local")
+        message["Message-ID"] = message_id
+        status, _ = self.client.append(
+            self.folder, r"(\Draft)", None, message.as_bytes(policy=SMTP)
+        )
+        if status != "OK":
+            raise RuntimeError("Gmail did not accept the draft")
+        return Draft(message_id, None)
+
+
 class GmailDrafter:
     """Thin Gmail REST client: labels + drafts. Deliberately has no send method."""
 
@@ -294,13 +348,7 @@ class GmailDrafter:
         return self._labels[name]
 
     def create_draft(self, *, to: str, subject: str, body: str, labels: list[str]) -> Draft:
-        message = EmailMessage()
-        message["To"] = to
-        message["From"] = formataddr(
-            (self.settings.gmail_sender_name or "", self.settings.gmail_sender)
-        )
-        message["Subject"] = subject
-        message.set_content(body)
+        message = _draft_message(self.settings, to, subject, body)
         raw = base64.urlsafe_b64encode(message.as_bytes()).decode()
 
         draft = self._call("POST", "/drafts", json={"message": {"raw": raw}})
@@ -360,7 +408,7 @@ def needs_consent(organizer: Organizer) -> bool:
 
 
 def create_drafts_for_leads(
-    session: Session, drafter: GmailDrafter, settings: Settings, *, today: date
+    session: Session, drafter: GmailDrafter | ImapDrafter, settings: Settings, *, today: date
 ) -> int:
     """Draft one email per eligible lead: status=new, no draft yet, score >= threshold, email."""
     stmt = (

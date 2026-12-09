@@ -530,16 +530,21 @@ def _run_integrations(
     """Gmail drafts + Sheets. Failures are recorded but do not fail the run."""
     if opts.mock:
         return
-    if opts.drafts and settings.gmail_enabled:
+    if opts.drafts and settings.draft_dry_run:
+        log.info("DRAFT_DRY_RUN active; skipping Gmail")
+    elif opts.drafts and settings.gmail_enabled:
         from pipeline.outreach.gmail_drafts import (
             GmailDrafter,
+            ImapDrafter,
             create_drafts_for_leads,
             mark_replies,
         )
 
         try:
-            with GmailDrafter(settings) as drafter:
-                stats.replies_found = mark_replies(session, drafter)
+            transport = ImapDrafter if settings.gmail_auth_mode == "imap" else GmailDrafter
+            with transport(settings) as drafter:
+                if isinstance(drafter, GmailDrafter):
+                    stats.replies_found = mark_replies(session, drafter)
                 stats.drafts_created = create_drafts_for_leads(
                     session, drafter, settings, today=today
                 )

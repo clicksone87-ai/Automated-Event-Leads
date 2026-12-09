@@ -10,6 +10,7 @@ import dataclasses
 import json
 from datetime import date
 from pathlib import Path
+from unittest.mock import Mock
 
 import httpx
 import pytest
@@ -94,3 +95,25 @@ def test_module_has_no_send_code_path():
         n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str)
     ]
     assert not any("/send" in s for s in strings)
+
+
+def test_imap_saves_in_localized_drafts_folder(settings, monkeypatch):
+    settings = dataclasses.replace(
+        settings, gmail_auth_mode="imap", gmail_sender="me@example.test", gmail_app_password="test"
+    )
+    client = Mock()
+    client.list.return_value = ("OK", [b'(\\Drafts) "/" "[Gmail]/Entwuerfe"'])
+    client.append.return_value = ("OK", [])
+    monkeypatch.setattr(gmail_drafts.imaplib, "IMAP4_SSL", Mock(return_value=client))
+    assert settings.gmail_enabled
+    with gmail_drafts.ImapDrafter(settings) as mailbox:
+        result = mailbox.create_draft(
+            to="org@example.test", subject="Hello", body="Body", labels=[]
+        )
+    folder, flags, _, message = client.append.call_args.args
+    assert folder == b'"[Gmail]/Entwuerfe"'
+    assert flags == r"(\Draft)"
+    assert b"To: org@example.test" in message
+    assert result.id.encode() in message
+    assert result.thread_id is None
+    client.logout.assert_called_once()

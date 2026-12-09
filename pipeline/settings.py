@@ -83,6 +83,9 @@ class Settings:
     gmail_refresh_token: str
     gmail_sender: str
     gmail_sender_name: str
+    gmail_auth_mode: str
+    gmail_app_password: str
+    draft_dry_run: bool
     draft_min_score: float
     max_drafts_per_run: int
     # export
@@ -100,6 +103,8 @@ class Settings:
 
     @property
     def gmail_enabled(self) -> bool:
+        if self.gmail_auth_mode == "imap":
+            return bool(self.gmail_sender and self.gmail_app_password)
         return all(
             (
                 self.gmail_client_id,
@@ -161,6 +166,9 @@ def get_settings() -> Settings:
         gmail_refresh_token=_str("GMAIL_REFRESH_TOKEN"),
         gmail_sender=_str("GMAIL_SENDER"),
         gmail_sender_name=_str("GMAIL_SENDER_NAME"),
+        gmail_auth_mode=_str("GMAIL_AUTH_MODE", "oauth").lower(),
+        gmail_app_password=_str("GMAIL_APP_PASSWORD"),
+        draft_dry_run=_str("DRAFT_DRY_RUN").lower() in {"true", "yes", "1"},
         draft_min_score=_float("DRAFT_MIN_SCORE", 60.0),
         max_drafts_per_run=_int("MAX_DRAFTS_PER_RUN", 25),
         sheets_client_id=_str("SHEETS_CLIENT_ID"),
