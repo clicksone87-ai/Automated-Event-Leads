@@ -4,9 +4,10 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { api, SESSION_COOKIE } from "@/lib/api";
+import { api, loginEnabled, SESSION_COOKIE } from "@/lib/api";
 
 export async function signIn(formData: FormData): Promise<void> {
+  if (!loginEnabled) redirect("/");
   const token = await api.login(String(formData.get("email")), String(formData.get("password")));
   if (!token) redirect("/login?error=1");
   (await cookies()).set(SESSION_COOKIE, token, {
@@ -20,6 +21,7 @@ export async function signIn(formData: FormData): Promise<void> {
 }
 
 export async function signOut(): Promise<void> {
+  if (!loginEnabled) redirect("/");
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
   if (token) await api.logout(token);

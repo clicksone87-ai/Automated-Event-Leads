@@ -26,6 +26,11 @@ def bearer(token):
     return {"Authorization": f"Bearer {token}"}
 
 
+@pytest.mark.parametrize("path", ["/events/stats", "/events", "/organizers"])
+def test_local_dashboard_data_needs_no_credentials(client, path):
+    assert client.get(path).status_code == 200
+
+
 def sign_in(client, password=PASSWORD, email=EMAIL):
     return client.post("/auth/login", json={"email": email, "password": password})
 

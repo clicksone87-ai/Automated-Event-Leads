@@ -82,6 +82,7 @@ def _seed(factory) -> None:
 @pytest.fixture
 def client(session_factory, monkeypatch):
     monkeypatch.delenv("API_TOKEN", raising=False)
+    monkeypatch.setenv("AUTH_REQUIRED", "false")
 
     def override():
         with session_factory() as session:

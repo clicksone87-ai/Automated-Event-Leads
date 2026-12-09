@@ -1,8 +1,10 @@
 // Root layout: top navigation + page container.
 // Pages redirect to /login when the API answers 401 (lib/api.ts).
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { signOut } from "./login/actions";
+import { loginEnabled, SESSION_COOKIE } from "@/lib/api";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,7 +18,8 @@ const NAV = [
   { href: "/organizers", label: "Organizers" },
 ];
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const signedIn = loginEnabled && (await cookies()).has(SESSION_COOKIE);
   return (
     <html lang="en">
       <body className="min-h-screen">
@@ -36,11 +39,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 </Link>
               ))}
             </nav>
-            <form action={signOut} className="ml-auto">
-              <button type="submit" className="rounded-md px-3 py-1.5 text-sm text-ink-2 hover:bg-surface-2">
-                Sign out
-              </button>
-            </form>
+            {signedIn && (
+              <form action={signOut} className="ml-auto">
+                <button type="submit" className="rounded-md px-3 py-1.5 text-sm text-ink-2 hover:bg-surface-2">
+                  Sign out
+                </button>
+              </form>
+            )}
           </div>
         </header>
         <main className="mx-auto max-w-7xl px-4 py-6">{children}</main>

@@ -2,6 +2,7 @@
 // TODO: region/date filters on this page (the /events/stats endpoint already accepts them).
 import { EventsByMonthChart, TopCitiesChart } from "@/components/Charts";
 import { KpiCard } from "@/components/KpiCard";
+import { LiveOverview } from "@/components/LiveOverview";
 import { api } from "@/lib/api";
 import { formatDateTime, formatMonth, nf } from "@/lib/format";
 
@@ -58,6 +59,7 @@ export default async function OverviewPage() {
 
   return (
     <div className="space-y-6">
+      <LiveOverview />
       <div>
         <h1 className="text-xl font-semibold tracking-tight">Overview</h1>
         <p className="text-sm text-ink-2">

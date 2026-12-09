@@ -6,6 +6,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 export const SESSION_COOKIE = "session";
+export const loginEnabled = process.env.AUTH_REQUIRED?.trim().toLowerCase() !== "false";
 
 const API_URL = process.env.API_URL ?? "http://localhost:8000";
 
@@ -151,7 +152,7 @@ export function pickParams(
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  const token = loginEnabled ? (await cookies()).get(SESSION_COOKIE)?.value : undefined;
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
     cache: "no-store",
@@ -161,7 +162,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       ...init?.headers,
     },
   });
-  if (res.status === 401) redirect("/login");
+  if (res.status === 401 && loginEnabled) redirect("/login");
   if (!res.ok) throw new Error(`API ${res.status} on ${path.split("?")[0]}`);
   return (await res.json()) as T;
 }

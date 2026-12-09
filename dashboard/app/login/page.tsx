@@ -1,5 +1,9 @@
 // Sign-in form. Users are created with `python -m api.create_user` (see docker-compose.yml).
 import { signIn } from "./actions";
+import { redirect } from "next/navigation";
+import { loginEnabled } from "@/lib/api";
+
+export const dynamic = "force-dynamic";
 
 const input =
   "h-9 w-full rounded-md border border-line bg-surface px-2 text-sm text-ink focus:outline-2 focus:outline-accent";
@@ -9,6 +13,7 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  if (!loginEnabled) redirect("/");
   const failed = Boolean((await searchParams).error);
   return (
     <form
