@@ -31,6 +31,27 @@ def test_local_dashboard_data_needs_no_credentials(client, path):
     assert client.get(path).status_code == 200
 
 
+def test_draft_tabs_exclude_past_events_and_prepare_phone_text(client, session_factory):
+    from datetime import date
+
+    from pipeline.db.models import Event, Lead, Organizer
+
+    with session_factory.begin() as session:
+        org = session.get(Organizer, 1)
+        org.phones = ["+493012345678"]
+        org.country = "GB"
+        session.query(Lead).filter_by(organizer_id=1).one().gmail_draft_id = "saved"
+        session.query(Event).filter_by(organizer_id=2).update(
+            {"start_date": date.today() - timedelta(days=1)}
+        )
+    response = client.get("/organizers", params={"drafted": True})
+    assert response.status_code == 200
+    drafted = response.json()["items"]
+    assert len(drafted) == 1
+    assert "Event 0" in drafted[0]["whatsapp_message"]
+    assert client.get("/organizers", params={"drafted": False}).json()["total"] == 0
+
+
 def sign_in(client, password=PASSWORD, email=EMAIL):
     return client.post("/auth/login", json={"email": email, "password": password})
 

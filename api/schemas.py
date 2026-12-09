@@ -91,6 +91,7 @@ class OrganizerOut(ORMModel):
     request_url: str | None = None  # where they asked for IT services
     site_issues: list[str] = []
     do_not_contact: bool = False
+    whatsapp_message: str | None = None
     lead: LeadOut | None = None
 
 

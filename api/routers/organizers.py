@@ -24,6 +24,7 @@ from api.schemas import (
 )
 from pipeline.db.models import Event, Lead, LeadStatus, Organizer
 from pipeline.outreach.do_not_contact import Blocklist, block, entries_for, unblock
+from pipeline.outreach.eligibility import needs_consent
 from pipeline.scoring.needs_tagger import (
     ALL_NEEDS,
     DESIGN_NEEDS,
@@ -54,9 +55,30 @@ def _request_url(org: Organizer) -> str | None:
 
 
 def _organizer_out(
-    org: Organizer, lead: Lead | None, count, next_event, blocklist: Blocklist
+    org: Organizer,
+    lead: Lead | None,
+    count,
+    next_event,
+    blocklist: Blocklist,
+    event: Event | None = None,
 ) -> OrganizerOut:
     blocked = blocklist.blocks(org)
+    message = None
+    if (
+        event
+        and lead
+        and lead.status == LeadStatus.NEW
+        and org.phones
+        and not blocked
+        and not needs_consent(org)
+    ):
+        services = " and ".join(n.replace("_", " ") for n in (lead.needs or [])[:2])
+        when = f" on {event.start_date:%d %b %Y}" if event.start_date else ""
+        message = (
+            f"Hi {org.name} team, I saw {event.title}{when}. "
+            f"We can help with {services or 'event design and promotion'}. "
+            "Would you like me to share a couple of ideas for the event?"
+        )
     return OrganizerOut.model_validate(org).model_copy(
         update={
             "event_count": count or 0,
@@ -64,6 +86,7 @@ def _organizer_out(
             "request_url": _request_url(org),
             "site_issues": [SITE_ISSUES[i] for i in site_issues(org)],
             "do_not_contact": blocked,
+            "whatsapp_message": message,
             **({"emails": [], "phones": []} if blocked else {}),
             "lead": LeadOut.model_validate(lead) if lead else None,
         }
@@ -79,6 +102,7 @@ def list_organizers(
     min_score: float | None = None,
     has_email: bool | None = None,
     has_contact: bool | None = None,
+    drafted: bool | None = None,
     need: Annotated[str | None, Query(max_length=30)] = None,
     sort: Literal["score", "events", "name", "next_event"] = "score",
     order: Literal["asc", "desc"] = "desc",
@@ -92,6 +116,22 @@ def list_organizers(
         .outerjoin(stats, stats.c.organizer_id == Organizer.id)
         .options(selectinload(Organizer.requests))
     )
+    if drafted is not None:
+        last_day = func.coalesce(Event.end_date, Event.start_date)
+        eligible = or_(last_day >= date.today(), last_day.is_(None))
+        selected_event = (
+            select(Event.id)
+            .where(Event.organizer_id == Organizer.id, eligible)
+            .order_by(Event.start_date.asc().nulls_last(), Event.id)
+            .limit(1)
+            .correlate(Organizer)
+            .scalar_subquery()
+        )
+        stmt = (
+            stmt.add_columns(Event)
+            .join(Event, Event.id == selected_event)
+            .where(Lead.id.is_not(None), Lead.gmail_draft_id.is_not(None) == drafted)
+        )
     if q:
         stmt = stmt.where(Organizer.name.ilike(f"%{q}%"))
     if country:
@@ -136,7 +176,9 @@ def list_organizers(
         stmt.order_by(ordering.nulls_last(), Organizer.id).limit(limit).offset(offset)
     )
     blocklist = Blocklist.load(session)
-    items = [_organizer_out(*row, blocklist) for row in rows]
+    items = [
+        _organizer_out(*row[:4], blocklist, row[4] if drafted is not None else None) for row in rows
+    ]
     return OrganizerPage(items=items, total=total, limit=limit, offset=offset)
 
 

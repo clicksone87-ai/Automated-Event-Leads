@@ -4,7 +4,7 @@ import test from "node:test";
 
 const base = process.env.DASHBOARD_TEST_URL ?? "http://localhost:3000";
 
-for (const [path, heading] of [["/", "Overview"], ["/events", "Events"], ["/organizers", "Organizers"]]) {
+for (const [path, heading] of [["/", "Overview"], ["/events", "Events"], ["/organizers", "Organizers"], ["/drafts", "Drafts created"]]) {
   test(`anonymous GET ${path} renders ${heading}`, async () => {
     const response = await fetch(new URL(path, base), { redirect: "manual" });
     assert.equal(response.status, 200);

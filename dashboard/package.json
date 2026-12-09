@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "libphonenumber-js": "^1.13.18",
     "next": "^15.5.7",
     "react": "^19.1.2",
     "react-dom": "^19.1.2",

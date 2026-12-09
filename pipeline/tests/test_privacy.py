@@ -15,7 +15,7 @@ from pipeline.db.repository import upsert_event, upsert_organizer
 from pipeline.enricher.contacts import ContactFinder, ContactResult
 from pipeline.enricher.organizer import OrganizerEnricher
 from pipeline.it_requests import find_requests
-from pipeline.outreach.gmail_drafts import CONSENT_COUNTRIES, CONSENT_TLDS
+from pipeline.outreach.eligibility import CONSENT_COUNTRIES, CONSENT_TLDS
 from pipeline.privacy import REDACTED, allowed_emails, is_generic_email, redact
 from pipeline.run import RunStats, find_contacts
 

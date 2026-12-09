@@ -36,6 +36,7 @@ from sqlalchemy.orm import Session
 from pipeline.db.models import Lead, LeadStatus, Organizer
 from pipeline.google_oauth import GoogleOAuth
 from pipeline.outreach.do_not_contact import Blocklist
+from pipeline.outreach.eligibility import needs_consent, outreach_event
 from pipeline.settings import Settings
 
 log = logging.getLogger(__name__)
@@ -43,8 +44,6 @@ log = logging.getLogger(__name__)
 GMAIL_API = "https://gmail.googleapis.com/gmail/v1/users/me"
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 LABEL_ROOT = "event-leads"
-CONSENT_COUNTRIES = frozenset({"DE", "AT", "AE"})
-CONSENT_TLDS = (".de", ".at", ".ae")
 
 
 class Draft(NamedTuple):
@@ -401,12 +400,6 @@ def mark_replies(session: Session, drafter: GmailDrafter) -> int:
     return found
 
 
-def needs_consent(organizer: Organizer) -> bool:
-    return organizer.country in CONSENT_COUNTRIES or any(
-        e.lower().endswith(CONSENT_TLDS) for e in organizer.emails or []
-    )
-
-
 def create_drafts_for_leads(
     session: Session, drafter: GmailDrafter | ImapDrafter, settings: Settings, *, today: date
 ) -> int:
@@ -429,18 +422,16 @@ def create_drafts_for_leads(
             continue
         if blocklist.blocks(organizer):
             continue
-        upcoming = sorted(
-            (e for e in organizer.events if e.start_date and e.start_date >= today),
-            key=lambda e: e.start_date,
-        )
-        event = upcoming[0] if upcoming else organizer.events[-1]
+        event = outreach_event(organizer.events, today)
+        if event is None:
+            continue
         subject, body = render_email(
             event.lang,
             organizer_name=organizer.name,
             event_title=event.title,
             city=event.city,
             start_date=event.start_date,
-            needs=list(lead.needs or []),
+            needs=list(lead.needs or [])[:2],
             sender_name=settings.gmail_sender_name or settings.gmail_sender,
         )
         draft = drafter.create_draft(

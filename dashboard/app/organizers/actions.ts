@@ -13,6 +13,7 @@ export async function updateLeadStatus(formData: FormData): Promise<void> {
     throw new Error("Invalid lead update");
   }
   await api.updateLead(id, { status });
+  revalidatePath("/drafts");
   revalidatePath("/organizers");
   revalidatePath("/");
 }
@@ -21,5 +22,6 @@ export async function setDoNotContact(formData: FormData): Promise<void> {
   const id = Number(formData.get("organizerId"));
   if (!Number.isInteger(id) || id <= 0) throw new Error("Invalid organizer");
   await api.setDoNotContact(id, formData.get("value") === "true");
+  revalidatePath("/drafts");
   revalidatePath("/organizers");
 }

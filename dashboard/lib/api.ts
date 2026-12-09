@@ -56,6 +56,7 @@ export interface Lead {
 }
 
 export interface Organizer {
+  whatsapp_message: string | null;
   id: number;
   name: string;
   country: string;

@@ -110,6 +110,19 @@ def test_no_drafts_for_germany_and_austria(settings, session_factory, today):
         assert drafter.to == ["a@x.es"]
 
 
+def test_past_only_lead_is_skipped_but_ongoing_event_can_be_drafted(settings, session_factory, today):
+    with session_factory() as session:
+        past = seed(session, "past", "ES", "past@example.test")
+        ongoing = seed(session, "ongoing", "ES", "ongoing@example.test")
+        for org in (past, ongoing):
+            org.events[0].start_date = today - timedelta(days=2)
+        ongoing.events[0].end_date = today
+        session.commit()
+        drafter = FakeDrafter()
+        assert create_drafts_for_leads(session, drafter, settings, today=today) == 1
+        assert drafter.to == ["ongoing@example.test"]
+
+
 def test_contacts_rechecked_after_90_days(session_factory):
     class Finder:
         seen: ClassVar[list[str]] = []
