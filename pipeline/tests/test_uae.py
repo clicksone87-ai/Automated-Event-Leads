@@ -55,11 +55,13 @@ OTHERS = [
 
 
 def test_uae_is_active_and_every_other_market_is_kept():
-    assert sorted(active_countries()) == sorted([*OTHERS, "AE"])
+    assert sorted(active_countries()) == sorted([*OTHERS, "AE", "SA"])
     assert region_for("AE") == "Middle East"
+    assert region_for("SA") == "Middle East"
     queries = build_queries(RunOptions())
-    assert len([q for q in queries if q.country != "AE"]) == 210
+    assert len([q for q in queries if q.country not in ("AE", "SA")]) == 210
     assert len([q for q in queries if q.country == "AE"]) == 10
+    assert len([q for q in queries if q.country == "SA"]) == 10
 
 
 def test_full_rotation_reaches_uae_and_everything_else(today):

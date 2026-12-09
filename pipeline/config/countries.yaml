@@ -36,6 +36,12 @@ regions:
       cities: [Dubai, Abu Dhabi, Sharjah, Ajman, Al Ain, Ras Al Khaimah, Fujairah, Umm Al Quwain]
       cities_ar: [دبي, أبوظبي, الشارقة, عجمان, العين, رأس الخيمة, الفجيرة, أم القيوين]
       aliases: [UAE, U.A.E., Emirates, Emiratos Árabes Unidos, Emirados Árabes Unidos, Émirats arabes unis, Vereinigte Arabische Emirate, Emirati Arabi Uniti, الإمارات, الإمارات العربية المتحدة]
+    SA:
+      name: Saudi Arabia
+      langs: [en, ar]
+      cities: [Riyadh, Jeddah, Dammam, Khobar, Mecca, Medina, Abha, Tabuk]
+      cities_ar: [الرياض, جدة, الدمام, الخبر, مكة, المدينة المنورة, أبها, تبوك]
+      aliases: [KSA, Kingdom of Saudi Arabia, Arabia Saudita, Arabie saoudite, Saudi-Arabien, Arábia Saudita, السعودية, المملكة العربية السعودية]
 
   North America:
     US: {name: United States, langs: [en], aliases: [USA, U.S., U.S.A., United States of America, Estados Unidos, États-Unis, Vereinigte Staaten, Stati Uniti, EE. UU., EUA]}
