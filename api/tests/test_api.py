@@ -4,11 +4,20 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from pipeline.db.models import DoNotContact, Organizer
+from pipeline.db.models import DoNotContact, Event, Organizer
 
 
 def test_health(client):
     assert client.get("/health").json() == {"status": "ok"}
+
+
+def test_moved_events_leave_inbox_but_remain_in_overview(client, session_factory):
+    with session_factory.begin() as session:
+        session.get(Event, 1).moved_to_drafts_on = date.today()
+    archived = client.get("/events", params={"moved_to_drafts": True}).json()
+    assert [event["id"] for event in archived["items"]] == [1]
+    assert client.get("/events", params={"moved_to_drafts": False}).json()["total"] == 2
+    assert client.get("/events/stats").json()["kpis"]["total_events"] == 4
 
 
 def test_list_events_default_sort_and_nulls_last(client):

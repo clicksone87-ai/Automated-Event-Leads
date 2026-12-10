@@ -32,7 +32,10 @@ from urllib.robotparser import RobotFileParser
 import httpx
 from bs4 import BeautifulSoup
 
-from pipeline.budget import ApiBudget
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
+
+from pipeline.budget import METERED_HOSTS, ApiBudget, BudgetExceeded
 from pipeline.settings import Settings
 from pipeline.textutils import strip_query
 
@@ -169,6 +172,22 @@ class HttpFetcher:
                     ) from exc
                 wait = self._backoff(attempt)
             else:
+                provider = METERED_HOSTS.get(urlsplit(url).hostname or "")
+                if self.budget and provider and response.status_code in {401, 402, 403, 429}:
+                    delay = 900 if response.status_code == 429 else 86400
+                    retry = response.headers.get("Retry-After", "")
+                    try:
+                        delay = int(retry) if retry.isdigit() else (
+                            parsedate_to_datetime(retry) - datetime.now(UTC)
+                        ).total_seconds()
+                    except (TypeError, ValueError, OverflowError):
+                        pass
+                    self.budget.defer(provider, max(1, delay))
+                    if response.status_code in {401, 403}:
+                        raise CollectorError(
+                            f"{provider}: HTTP {response.status_code}", status_code=response.status_code
+                        )
+                    raise BudgetExceeded(f"{provider}: paused after HTTP {response.status_code}")
                 if response.status_code not in RETRYABLE_STATUS:
                     if response.is_error:
                         raise CollectorError(

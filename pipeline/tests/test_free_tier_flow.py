@@ -13,7 +13,7 @@ from pipeline.cleaner.normalize import CleanEvent
 from pipeline.collectors.base import CollectorError, HttpFetcher
 from pipeline.collectors.serpapi_google import SerpApiGoogleCollector
 from pipeline.collectors.serpapi_web import SerpApiWebCollector
-from pipeline.db.models import Event, Lead, LeadStatus, Organizer
+from pipeline.db.models import DraftReservation, Event, Lead, LeadStatus, Organizer
 from pipeline.enricher.contacts import ContactResult
 from pipeline.enricher.organizer import OrganizerEnricher
 from pipeline.outreach.gmail_drafts import (
@@ -81,7 +81,7 @@ def seed(session, name, country, email, **lead):
     org.events = [
         Event(
             source="t", url=f"https://x.test/{name}", title="E", country=country, region="Europe",
-            keyword="k", lang="en",
+            keyword="k", lang="en", start_date=datetime(2030, 1, 1).date(),
         )
     ]  # fmt: skip
     org.lead = Lead(score=90, needs=[], **lead)
@@ -99,6 +99,21 @@ class FakeDrafter:
         return Draft("D", "T")
 
 
+def test_draft_cap_is_shared_across_runs_and_resets_next_day(settings, session_factory, today):
+    limited = dataclasses.replace(settings, daily_draft_limit=1, max_drafts_per_run=500)
+    with session_factory() as session:
+        for name in ("first", "second"):
+            seed(session, name, "ES", f"{name}@example.test")
+        drafter = FakeDrafter()
+        assert create_drafts_for_leads(session, drafter, limited, today=today) == 1
+        assert create_drafts_for_leads(session, drafter, limited, today=today) == 0
+        previous = session.query(DraftReservation).one()
+        previous.day -= timedelta(days=1)
+        session.commit()
+        assert create_drafts_for_leads(session, drafter, limited, today=today) == 1
+        assert len(set(drafter.to)) == 2
+
+
 def test_no_drafts_for_germany_and_austria(settings, session_factory, today):
     with session_factory() as s:
         seed(s, "es", "ES", "a@x.es")
@@ -110,7 +125,9 @@ def test_no_drafts_for_germany_and_austria(settings, session_factory, today):
         assert drafter.to == ["a@x.es"]
 
 
-def test_past_only_lead_is_skipped_but_ongoing_event_can_be_drafted(settings, session_factory, today):
+def test_events_that_have_started_before_today_are_skipped(
+    settings, session_factory, today
+):
     with session_factory() as session:
         past = seed(session, "past", "ES", "past@example.test")
         ongoing = seed(session, "ongoing", "ES", "ongoing@example.test")
@@ -119,8 +136,8 @@ def test_past_only_lead_is_skipped_but_ongoing_event_can_be_drafted(settings, se
         ongoing.events[0].end_date = today
         session.commit()
         drafter = FakeDrafter()
-        assert create_drafts_for_leads(session, drafter, settings, today=today) == 1
-        assert drafter.to == ["ongoing@example.test"]
+        assert create_drafts_for_leads(session, drafter, settings, today=today) == 0
+        assert drafter.to == []
 
 
 def test_contacts_rechecked_after_90_days(session_factory):

@@ -52,6 +52,18 @@ def test_zero_limit_blocks_every_call(session_factory, today):
         budget.consume("serpapi")
 
 
+def test_provider_retry_deadline_survives_restart(session_factory, today):
+    budget, _ = make_budget(session_factory, today)
+    http = make_http(lambda _: httpx.Response(429, headers={"Retry-After": "7200"}), budget)
+    with pytest.raises(BudgetExceeded, match="429"):
+        http.request("GET", "https://serpapi.com/search")
+    again, _ = make_budget(session_factory, today)
+    assert again.remaining("serpapi") == 0
+    assert again.remaining("hunter") == 2
+    with pytest.raises(BudgetExceeded, match="retry deadline"):
+        again.consume("serpapi")
+
+
 def test_retries_count_and_other_hosts_are_free(session_factory, today):
     budget, _ = make_budget(session_factory, today)
     calls = []

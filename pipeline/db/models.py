@@ -39,6 +39,15 @@ class Base(DeclarativeBase):
     pass
 
 
+class DraftReservation(Base):
+    __tablename__ = "draft_reservations"
+    __table_args__ = (UniqueConstraint("day", "slot"),)
+
+    lead_id: Mapped[int] = mapped_column(primary_key=True)
+    day: Mapped[date] = mapped_column(Date)
+    slot: Mapped[int] = mapped_column(Integer)
+
+
 class LeadStatus(StrEnum):
     NEW = "new"
     CONTACTED = "contacted"
@@ -99,6 +108,7 @@ class ApiUsage(Base):
     provider: Mapped[str] = mapped_column(String(50), primary_key=True)
     day: Mapped[date] = mapped_column(Date, primary_key=True)
     calls: Mapped[int] = mapped_column(Integer, default=0)
+    retry_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class ServiceRequest(TimestampMixin, Base):
@@ -198,6 +208,7 @@ class Organizer(TimestampMixin, Base):
 
 class Event(TimestampMixin, Base):
     __tablename__ = "events"
+    moved_to_drafts_on: Mapped[date | None] = mapped_column(Date)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     source: Mapped[str] = mapped_column(String(50), index=True)

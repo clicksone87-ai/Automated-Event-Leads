@@ -49,7 +49,24 @@ def test_draft_tabs_exclude_past_events_and_prepare_phone_text(client, session_f
     drafted = response.json()["items"]
     assert len(drafted) == 1
     assert "Event 0" in drafted[0]["whatsapp_message"]
+    assert client.get("/organizers", params={"phone_ready": True}).json()["total"] == 1
+    client.patch("/organizers/1", json={"do_not_contact": True})
+    assert client.get("/organizers", params={"phone_ready": True}).json()["total"] == 0
     assert client.get("/organizers", params={"drafted": False}).json()["total"] == 0
+
+
+def test_phone_only_organizer_stays_available_without_an_email_lead(client, session_factory):
+    from pipeline.db.models import Lead, Organizer
+
+    with session_factory.begin() as session:
+        org = session.get(Organizer, 1)
+        org.country = "GB"
+        org.emails = []
+        org.phones = ["+442079460123"]
+        session.delete(session.query(Lead).filter_by(organizer_id=1).one())
+    assert client.get("/organizers?drafted=false").json()["total"] == 0
+    items = client.get("/organizers?phone_ready=true").json()["items"]
+    assert len(items) == 1 and items[0]["whatsapp_message"]
 
 
 def sign_in(client, password=PASSWORD, email=EMAIL):

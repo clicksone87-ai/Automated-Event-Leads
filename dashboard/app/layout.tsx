@@ -5,19 +5,13 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { signOut } from "./login/actions";
 import { loginEnabled, SESSION_COOKIE } from "@/lib/api";
+import { WorkspaceNav } from "@/components/WorkspaceNav";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Event leads",
+  title: "ClicksOne | Event CRM",
   description: "Event organisers who may need posters, carousels, landing pages or websites.",
 };
-
-const NAV = [
-  { href: "/", label: "Overview" },
-  { href: "/events", label: "Events" },
-  { href: "/organizers", label: "Organizers" },
-  { href: "/drafts", label: "Drafts created" },
-];
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const signedIn = loginEnabled && (await cookies()).has(SESSION_COOKIE);
@@ -26,20 +20,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-screen">
         <header className="border-b border-line bg-surface">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3">
-            <Link href="/" className="font-semibold tracking-tight">
-              Event leads
+            <Link href="/" className="brand font-semibold tracking-tight">
+              <img src="/clicksone-emblem.png" width="34" height="34" alt="" />
+              ClicksOne <span>Event CRM</span>
             </Link>
-            <nav className="flex gap-1 text-sm" aria-label="Main">
-              {NAV.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="rounded-md px-3 py-1.5 text-ink-2 hover:bg-surface-2 hover:text-ink"
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
+            <WorkspaceNav />
             {signedIn && (
               <form action={signOut} className="ml-auto">
                 <button type="submit" className="rounded-md px-3 py-1.5 text-sm text-ink-2 hover:bg-surface-2">

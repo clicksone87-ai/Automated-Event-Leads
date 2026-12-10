@@ -169,6 +169,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  draftAllowance: () => request<{ limit: number; used: number }>("/leads/draft-allowance"),
   stats: (q: Query = {}) => request<Stats>(`/events/stats${toQueryString(q)}`),
   facets: () => request<Facets>("/events/facets"),
   events: (q: Query = {}) => request<Page<EventItem>>(`/events${toQueryString(q)}`),

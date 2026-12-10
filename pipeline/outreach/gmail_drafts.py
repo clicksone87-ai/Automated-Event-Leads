@@ -36,6 +36,7 @@ from sqlalchemy.orm import Session
 from pipeline.db.models import Lead, LeadStatus, Organizer
 from pipeline.google_oauth import GoogleOAuth
 from pipeline.outreach.do_not_contact import Blocklist
+from pipeline.outreach.draft_limit import reserve_draft, used_today
 from pipeline.outreach.eligibility import needs_consent, outreach_event
 from pipeline.settings import Settings
 
@@ -417,6 +418,8 @@ def create_drafts_for_leads(
     blocklist = Blocklist.load(session)
     created = 0
     for lead in session.scalars(stmt):
+        if created >= settings.max_drafts_per_run:
+            break
         organizer: Organizer = lead.organizer
         if not organizer.emails or not organizer.events or needs_consent(organizer):
             continue
@@ -434,6 +437,10 @@ def create_drafts_for_leads(
             needs=list(lead.needs or [])[:2],
             sender_name=settings.gmail_sender_name or settings.gmail_sender,
         )
+        if not reserve_draft(session, lead.id, settings.daily_draft_limit):
+            if used_today(session)[1] >= settings.daily_draft_limit:
+                break
+            continue
         draft = drafter.create_draft(
             to=organizer.emails[0],
             subject=subject,
@@ -441,6 +448,7 @@ def create_drafts_for_leads(
             labels=draft_labels(event.region, event.keyword),
         )
         lead.gmail_draft_id, lead.gmail_thread_id = draft
+        event.moved_to_drafts_on = today
         session.commit()  # persist each draft id immediately: no duplicate drafts on crash
         created += 1
         log.info("draft created for lead %s (%s)", lead.id, organizer.name)

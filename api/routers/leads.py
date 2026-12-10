@@ -18,6 +18,8 @@ from sqlalchemy import func, select
 from api.deps import SessionDep
 from api.schemas import LeadOut, LeadPage, LeadUpdate
 from pipeline.db.models import Lead, LeadStatus
+from pipeline.outreach.draft_limit import used_today
+from pipeline.settings import get_settings
 
 router = APIRouter(prefix="/leads", tags=["leads"])
 
@@ -40,6 +42,12 @@ def list_leads(
     return LeadPage(
         items=[LeadOut.model_validate(x) for x in items], total=total, limit=limit, offset=offset
     )
+
+
+@router.get("/draft-allowance")
+def draft_allowance(session: SessionDep) -> dict[str, int]:
+    _, used = used_today(session)
+    return {"limit": get_settings().daily_draft_limit, "used": used}
 
 
 @router.get("/{lead_id}", response_model=LeadOut)

@@ -77,11 +77,26 @@ class ApiBudget:
         if provider:
             self.consume(provider)
 
+    def defer(self, provider: str, seconds: float) -> None:
+        with self.session_factory.begin() as session:
+            row = session.get(ApiUsage, (provider, self._today()), with_for_update=True)
+            if row is not None:
+                row.retry_at = datetime.now(UTC) + timedelta(seconds=seconds)
+
+    @staticmethod
+    def _paused(session: Session, provider: str) -> bool:
+        return session.scalar(select(ApiUsage.day).where(
+            ApiUsage.provider == provider, ApiUsage.retry_at > datetime.now(UTC)
+        ).limit(1)) is not None
+
     def remaining(self, provider: str) -> int:
         """Calls still allowed today."""
         limit = self.limits[provider]
         today = self._today()
         with self.session_factory() as session:
+
+            if self._paused(session, provider):
+                return 0
 
             def used(*where) -> int:
                 total = func.coalesce(func.sum(ApiUsage.calls), 0)
@@ -100,6 +115,8 @@ class ApiBudget:
         limit = self.limits[provider]
         today = self._today()
         with self.session_factory() as session:
+            if self._paused(session, provider):
+                raise BudgetExceeded(f"{provider}: waiting for provider retry deadline")
             used_today = session.scalar(
                 select(ApiUsage.calls).where(ApiUsage.provider == provider, ApiUsage.day == today)
             )

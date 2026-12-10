@@ -66,16 +66,17 @@ def _organizer_out(
     message = None
     if (
         event
-        and lead
-        and lead.status == LeadStatus.NEW
+        and (lead is None or lead.status == LeadStatus.NEW)
         and org.phones
         and not blocked
         and not needs_consent(org)
     ):
-        services = " and ".join(n.replace("_", " ") for n in (lead.needs or [])[:2])
+        needs = lead.needs if lead else []
+        services = " and ".join(n.replace("_", " ") for n in (needs or [])[:2])
         when = f" on {event.start_date:%d %b %Y}" if event.start_date else ""
+        place = f" in {event.city}" if event.city else ""
         message = (
-            f"Hi {org.name} team, I saw {event.title}{when}. "
+            f"Hi {org.name} team, I saw {event.title}{when}{place}. "
             f"We can help with {services or 'event design and promotion'}. "
             "Would you like me to share a couple of ideas for the event?"
         )
@@ -103,6 +104,7 @@ def list_organizers(
     has_email: bool | None = None,
     has_contact: bool | None = None,
     drafted: bool | None = None,
+    phone_ready: bool = False,
     need: Annotated[str | None, Query(max_length=30)] = None,
     sort: Literal["score", "events", "name", "next_event"] = "score",
     order: Literal["asc", "desc"] = "desc",
@@ -116,9 +118,9 @@ def list_organizers(
         .outerjoin(stats, stats.c.organizer_id == Organizer.id)
         .options(selectinload(Organizer.requests))
     )
-    if drafted is not None:
-        last_day = func.coalesce(Event.end_date, Event.start_date)
-        eligible = or_(last_day >= date.today(), last_day.is_(None))
+    with_event = drafted is not None or phone_ready
+    if with_event:
+        eligible = Event.start_date >= date.today()
         selected_event = (
             select(Event.id)
             .where(Event.organizer_id == Organizer.id, eligible)
@@ -127,11 +129,16 @@ def list_organizers(
             .correlate(Organizer)
             .scalar_subquery()
         )
-        stmt = (
-            stmt.add_columns(Event)
-            .join(Event, Event.id == selected_event)
-            .where(Lead.id.is_not(None), Lead.gmail_draft_id.is_not(None) == drafted)
-        )
+        stmt = stmt.add_columns(Event).join(Event, Event.id == selected_event, isouter=drafted is True and not phone_ready)
+        if drafted is not None:
+            stmt = stmt.where(Lead.id.is_not(None), Lead.gmail_draft_id.is_not(None) == drafted)
+        if phone_ready:
+            stmt = stmt.where(
+                or_(Lead.id.is_(None), Lead.status == LeadStatus.NEW),
+                cast(Organizer.phones, String) != "[]",
+            )
+        elif drafted is False:
+            stmt = stmt.where(cast(Organizer.emails, String) != "[]")
     if q:
         stmt = stmt.where(Organizer.name.ilike(f"%{q}%"))
     if country:
@@ -172,13 +179,21 @@ def list_organizers(
         "next_event": stats.c.next_event,
     }[sort]
     ordering = column.asc() if order == "asc" else column.desc()
-    rows = session.execute(
-        stmt.order_by(ordering.nulls_last(), Organizer.id).limit(limit).offset(offset)
-    )
+    stmt = stmt.order_by(ordering.nulls_last(), Organizer.id)
+    email_queue = drafted is False and not phone_ready
+    filter_contacts = phone_ready or email_queue
+    rows = session.execute(stmt if filter_contacts else stmt.limit(limit).offset(offset))
     blocklist = Blocklist.load(session)
     items = [
-        _organizer_out(*row[:4], blocklist, row[4] if drafted is not None else None) for row in rows
+        _organizer_out(*row[:4], blocklist, row[4] if with_event else None)
+        for row in rows
+        if not email_queue or (not blocklist.blocks(row[0]) and not needs_consent(row[0]))
     ]
+    if filter_contacts:
+        if phone_ready:
+            items = [item for item in items if item.whatsapp_message]
+        total = len(items)
+        items = items[offset : offset + limit]
     return OrganizerPage(items=items, total=total, limit=limit, offset=offset)
 
 

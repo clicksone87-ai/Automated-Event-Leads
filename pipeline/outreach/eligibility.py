@@ -13,5 +13,5 @@ def needs_consent(organizer: Organizer) -> bool:
 
 
 def outreach_event(events: list[Event], today: date) -> Event | None:
-    available = [e for e in events if (e.end_date or e.start_date or today) >= today]
+    available = [e for e in events if e.start_date is not None and e.start_date >= today]
     return min(available, key=lambda e: (e.start_date or date.max, e.id), default=None)

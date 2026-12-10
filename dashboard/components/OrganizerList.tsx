@@ -24,19 +24,26 @@ const PARAMS = [
 export default async function OrganizersPage({
   searchParams,
   drafted = false,
+  phoneReady = false,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
   drafted?: boolean;
+  phoneReady?: boolean;
 }) {
-  const path = drafted ? "/drafts" : "/organizers";
+  const path = phoneReady ? "/phone-leads" : drafted ? "/drafts" : "/organizers";
   const rawParams = await searchParams;
   const params = pickParams(rawParams, PARAMS);
-  if (rawParams.has_contact === undefined) params.has_contact = "true";
+  const emailQueue = !drafted && !phoneReady;
+  if (emailQueue) {
+    params.has_contact = undefined;
+    params.has_email = "true";
+  } else if (rawParams.has_contact === undefined) params.has_contact = "true";
   params.sort ||= "score";
   params.order ||= "desc";
-  const [page, facets] = await Promise.all([
-    api.organizers({ ...params, drafted: String(drafted), limit: "50" }),
+  const [page, facets, allowance] = await Promise.all([
+    api.organizers({ ...params, ...(phoneReady ? { phone_ready: "true" } : { drafted: String(drafted) }), limit: "50" }),
     api.facets(),
+    drafted ? api.draftAllowance() : null,
   ]);
   const href = (changes: Record<string, string | undefined>) =>
     `${path}${toQueryString({ ...params, ...changes })}`;
@@ -45,10 +52,17 @@ export default async function OrganizersPage({
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">{drafted ? "Drafts created" : "Organizers"}</h1>
+        <h1 className="text-xl font-semibold tracking-tight">{phoneReady ? "Phone leads" : drafted ? "Drafts created" : "Organizers"}</h1>
+        {drafted && <Link className="text-accent underline" href="/drafts/events">View draft events</Link>}
+        {allowance && <p className="text-sm text-ink-2">
+          {allowance.used} of {allowance.limit} daily Gmail draft slots used. Resets at midnight Karachi time.
+        </p>}
         <p className="text-sm text-ink-2">
-          {nf.format(page.total)} organizers. Draft emails are created in Gmail for review and are
-          never sent automatically.
+          {emailQueue ? (
+            <>{nf.format(page.total)} organizers with an email and no recorded draft.{" "}
+              <Link className="text-accent underline" href="/drafts">View prepared drafts</Link>
+            </>
+          ) : <>{nf.format(page.total)} organizers.</>}
         </p>
       </div>
       <Filters
@@ -68,10 +82,10 @@ export default async function OrganizersPage({
             type: "select",
             options: LEAD_STATUSES.map((s) => ({ value: s, label: humanize(s) })),
           },
-          {
+          ...(emailQueue ? [] : [{
             name: "has_contact",
             label: "Contact info",
-            type: "select",
+            type: "select" as const,
             options: [
               { value: "true", label: "Has email or phone" },
               { value: "false", label: "No contact" },
@@ -80,12 +94,12 @@ export default async function OrganizersPage({
           {
             name: "has_email",
             label: "Email",
-            type: "select",
+            type: "select" as const,
             options: [
               { value: "true", label: "Has email" },
               { value: "false", label: "No email" },
             ],
-          },
+          }]),
           {
             name: "need",
             label: "Needs",
@@ -202,9 +216,9 @@ export default async function OrganizersPage({
                           return <div key={phone} className="text-xs whitespace-normal">
                             {phone}{" "}
                             {message && number?.isValid() && (
-                              <a className="text-accent underline" target="_blank" rel="noreferrer"
+                              <a className="whatsapp-action" target="_blank" rel="noreferrer" aria-label={`Message ${o.name} on WhatsApp at ${phone}`}
                                 href={`https://wa.me/${number.number.slice(1)}?text=${encodeURIComponent(message)}`}>
-                                Open WhatsApp
+                                <img src="/whatsapp.svg" width="20" height="20" alt="" /> WhatsApp
                               </a>
                             )}
                           </div>;

@@ -50,6 +50,7 @@ from pipeline.enricher.facebook_events import enrich_facebook_events
 from pipeline.enricher.organizer import OrganizerEnricher
 from pipeline.it_requests import build_request_queries, find_requests
 from pipeline.outreach.do_not_contact import Blocklist
+from pipeline.outreach.eligibility import outreach_event
 from pipeline.privacy import allowed_emails
 from pipeline.scoring.lead_score import score_lead
 from pipeline.scoring.needs_tagger import tag_needs
@@ -74,6 +75,7 @@ class RunOptions:
     countries: list[str] | None = None
     langs: list[str] | None = None
     max_queries: int | None = None
+    query_offset: int = 0
     enrich: bool = True
     contacts: bool = True
     drafts: bool = True
@@ -267,10 +269,9 @@ def find_contacts(
 
 
 def _is_eligible_lead(org: Organizer, today: date) -> bool:
-    """Only keep leads with contact info (email or phone) and upcoming events or a request."""
-    if not (org.emails or org.phones):
-        return False
-    return bool(org.requests) or any(e.start_date and e.start_date >= today for e in org.events)
+    return bool(org.emails or org.phones) and (
+        bool(org.requests) or outreach_event(org.events, today) is not None
+    )
 
 
 def prune_unusable_leads(session: Session, today: date) -> int:
@@ -308,6 +309,9 @@ def score_organizers(
         if not _is_eligible_lead(org, today):
             if org.lead and org.lead.status == LeadStatus.NEW and org.lead.gmail_draft_id is None:
                 session.delete(org.lead)
+            continue
+        # Keep the organizer for phone outreach. Promote it to a lead once we find an email.
+        if org.lead is None and not org.emails:
             continue
         requested = sorted({s for r in org.requests for s in r.services})
         needs = tag_needs(org, org.events, today, requested)
@@ -376,9 +380,14 @@ def run_pipeline(
                     "apify_facebook": 1,
                     "apify_instagram": 1,
                 }
+                if not want_requests:
+                    capacity = sum(budget.remaining(p) for p in configured(settings))
+                    caps.update(web_search=(capacity + 1) // 2, social_search=capacity // 2)
                 if opts.max_queries:
                     caps = {k: min(v, opts.max_queries) for k, v in caps.items()}
                 everything = interleave(build_queries(replace(opts, max_queries=None)))
+                offset = opts.query_offset % max(1, len(everything))
+                everything = everything[offset:] + everything[:offset]
                 queries = everything
                 if any(c.name not in caps for c in collectors):
                     queries = daily_slice(everything, opts.max_queries or len(everything), today)
@@ -419,6 +428,10 @@ def run_pipeline(
                 enricher = OrganizerEnricher(http, max_pages=opts.max_enrich)
                 stats.enriched = enricher.enrich(events, today=today)
 
+            if not offline:
+                qualified = [e for e in events if e.start_date and e.start_date >= today]
+                stats.rejected['past_or_unconfirmed'] += len(events) - len(qualified)
+                events = qualified
             organizer_ids = persist(session, events, run.id, stats)
             session.commit()
 
@@ -584,6 +597,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--countries", type=_csv, help="ISO2 codes, e.g. DE,ES,BR (default: all)")
     p.add_argument("--langs", type=_csv, help="restrict keyword languages, e.g. en,es")
     p.add_argument("--max-queries", type=int, help="cap (country, keyword, lang) queries")
+    p.add_argument("--query-offset", type=int, default=0)
     p.add_argument("--skip-enrich", action="store_true")
     p.add_argument("--skip-contacts", action="store_true")
     p.add_argument("--skip-drafts", action="store_true")
@@ -610,6 +624,7 @@ def main(argv: list[str] | None = None) -> int:
         countries=args.countries,
         langs=args.langs,
         max_queries=args.max_queries,
+        query_offset=args.query_offset,
         enrich=not args.skip_enrich,
         contacts=not args.skip_contacts,
         drafts=not args.skip_drafts,

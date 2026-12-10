@@ -101,20 +101,21 @@ def _event_out(event: Event, organizer_name, lead_status, lead_score) -> EventOu
 def list_events(
     session: SessionDep,
     f: FiltersDep,
+    moved_to_drafts: bool | None = None,
     sort: SortKey = "start_date",
     order: Literal["asc", "desc"] = "asc",
     limit: Annotated[int, Query(ge=1, le=500)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> EventPage:
-    total = session.scalar(_filtered(_select(func.count(Event.id)), f)) or 0
+    base = _filtered(_select(Event, Organizer.name, Lead.status, Lead.score), f)
+    if moved_to_drafts is False:
+        base = base.where(Event.start_date >= date.today())
+    if moved_to_drafts is not None:
+        base = base.where(Event.moved_to_drafts_on.is_not(None) == moved_to_drafts)
+    total = session.scalar(select(func.count()).select_from(base.subquery())) or 0
     column = SORTABLE[sort]
     ordering = column.asc() if order == "asc" else column.desc()
-    stmt = (
-        _filtered(_select(Event, Organizer.name, Lead.status, Lead.score), f)
-        .order_by(ordering.nulls_last(), Event.id)
-        .limit(limit)
-        .offset(offset)
-    )
+    stmt = base.order_by(ordering.nulls_last(), Event.id).limit(limit).offset(offset)
     items = [_event_out(*row) for row in session.execute(stmt)]
     return EventPage(items=items, total=total, limit=limit, offset=offset)
 

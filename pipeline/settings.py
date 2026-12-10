@@ -88,6 +88,7 @@ class Settings:
     draft_dry_run: bool
     draft_min_score: float
     max_drafts_per_run: int
+    daily_draft_limit: int
     # export
     sheets_client_id: str
     sheets_client_secret: str
@@ -171,6 +172,7 @@ def get_settings() -> Settings:
         draft_dry_run=_str("DRAFT_DRY_RUN").lower() in {"true", "yes", "1"},
         draft_min_score=_float("DRAFT_MIN_SCORE", 60.0),
         max_drafts_per_run=_int("MAX_DRAFTS_PER_RUN", 25),
+        daily_draft_limit=min(500, max(0, _int("DAILY_DRAFT_LIMIT", 500))),
         sheets_client_id=_str("SHEETS_CLIENT_ID"),
         sheets_client_secret=_str("SHEETS_CLIENT_SECRET"),
         sheets_refresh_token=_str("SHEETS_REFRESH_TOKEN"),

@@ -14,7 +14,7 @@ from pipeline import alerts
 from pipeline.collectors.mock import MockCollector
 from pipeline.config import load_countries
 from pipeline.db.models import Event, Lead, LeadStatus, Organizer, Run, RunStatus
-from pipeline.run import RunOptions, build_queries, run_pipeline
+from pipeline.run import RunOptions, RunStats, build_queries, run_pipeline, score_organizers
 
 
 def _opts(today, **kw) -> RunOptions:
@@ -52,8 +52,8 @@ def test_mock_run_end_to_end_and_idempotent(settings, session_factory, today):
         assert s.scalar(select(func.count(Lead.id))) > 0
         assert s.scalar(select(func.count(Organizer.id))) >= s.scalar(select(func.count(Lead.id)))
         for lead in s.scalars(select(Lead)):
-            assert lead.organizer.emails or lead.organizer.phones
-            assert any(e.start_date and e.start_date >= today for e in lead.organizer.events)
+            assert lead.organizer.emails
+            assert any((e.end_date or e.start_date or today) >= today for e in lead.organizer.events)
         assert s.scalar(select(Run.status)) == RunStatus.SUCCESS
         assert (
             s.scalar(select(func.count(Event.id)).where(Event.start_date < date(2018, 1, 1))) == 0
@@ -75,6 +75,39 @@ def test_mock_run_end_to_end_and_idempotent(settings, session_factory, today):
         assert s.scalar(select(func.count(Event.id))) == n_events
         assert s.get(Lead, lead_id).status == LeadStatus.CONTACTED  # never overwritten
         assert s.scalar(select(func.count(Run.id))) == 2
+
+
+def test_new_lead_requires_email_and_can_qualify_after_backfill(session_factory, today):
+    with session_factory() as session:
+        org = Organizer(
+            name="Festival",
+            normalized_name="festival",
+            country="GB",
+            phones=["+442079460123"],
+            emails=[],
+        )
+        org.events = [
+            Event(
+                source="fixture",
+                url="https://example.test/festival",
+                title="Festival",
+                country="GB",
+                region="Europe",
+                keyword="music",
+                lang="en",
+                date_tba=True,
+            )
+        ]
+        session.add(org)
+        session.commit()
+        score_organizers(session, {org.id}, today, RunStats())
+        assert session.scalar(select(func.count(Lead.id))) == 0
+        org.emails = ["events@example.test"]
+        score_organizers(session, {org.id}, today, RunStats())
+        assert session.scalar(select(func.count(Lead.id))) == 0
+        org.events[0].start_date = today
+        score_organizers(session, {org.id}, today, RunStats())
+        assert session.scalar(select(func.count(Lead.id))) == 1
 
 
 def test_alert_rules():

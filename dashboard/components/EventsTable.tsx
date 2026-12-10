@@ -17,10 +17,10 @@ const COLUMNS: { key: string; label: string; sortable: boolean; numeric?: boolea
   { key: "score", label: "Score", sortable: true, numeric: true },
 ];
 
-export function EventsTable({ page, params }: { page: Page<EventItem>; params: Query }) {
+export function EventsTable({ page, params, path }: { page: Page<EventItem>; params: Query; path: string }) {
   const sort = params.sort ?? "start_date";
   const order = params.order ?? "asc";
-  const href = (changes: Query) => `/events${toQueryString({ ...params, ...changes })}`;
+  const href = (changes: Query) => `${path}${toQueryString({ ...params, ...changes })}`;
   const from = page.total ? page.offset + 1 : 0;
   const to = Math.min(page.offset + page.limit, page.total);
 

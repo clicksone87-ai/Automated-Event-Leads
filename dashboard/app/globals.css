@@ -1,53 +1,24 @@
-/* Design tokens + Tailwind v4. Chart colours follow the dataviz reference palette:
-   series-1 is stepped separately for light and dark surfaces (not an automatic flip).
-   TODO: add a manual theme toggle that sets <html data-theme="light|dark">. */
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/jakarta-latin.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
 :root {
-  color-scheme: light;
-  --page: #f4f4f2;
-  --surface-1: #fcfcfb;
-  --surface-2: #f0efec;
-  --border: #e2e1dc;
-  --grid: #e9e8e4;
-  --text-primary: #0b0b0b;
-  --text-secondary: #52514e;
-  --text-muted: #6f6e68;
-  --accent: #2a78d6;
-  --accent-ink: #ffffff;
-  --series-1: #2a78d6;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --page: #121211;
-    --surface-1: #1a1a19;
-    --surface-2: #232322;
-    --border: #31302d;
-    --grid: #2a2a28;
-    --text-primary: #f0efec;
-    --text-secondary: #c3c2b7;
-    --text-muted: #9a998f;
-    --accent: #3987e5;
-    --accent-ink: #0b0b0b;
-    --series-1: #3987e5;
-  }
-}
-
-:root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #121211;
-  --surface-1: #1a1a19;
-  --surface-2: #232322;
-  --border: #31302d;
-  --grid: #2a2a28;
-  --text-primary: #f0efec;
-  --text-secondary: #c3c2b7;
-  --text-muted: #9a998f;
-  --accent: #3987e5;
-  --accent-ink: #0b0b0b;
-  --series-1: #3987e5;
+  --page: #090514;
+  --surface-1: #181224;
+  --surface-2: #282036;
+  --border: #3c304c;
+  --grid: #352b43;
+  --text-primary: #faf6ff;
+  --text-secondary: #d4c8df;
+  --text-muted: #b3a5c2;
+  --accent: #d3adff;
+  --accent-ink: #1a0b2e;
+  --series-1: #b887f5;
 }
 
 @theme inline {
@@ -60,7 +31,7 @@
   --color-muted: var(--text-muted);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 body {
@@ -73,3 +44,15 @@ body {
 .tabular {
   font-variant-numeric: tabular-nums;
 }
+
+body { background: radial-gradient(ellipse at 85% 0, #211132, transparent 55rem), var(--page); }
+header nav { flex-wrap: wrap; }
+header nav a { display: inline-flex; align-items: center; min-height: 44px; border-radius: 2rem; }
+header .brand { display: inline-flex; align-items: center; gap: .7rem; min-height: 44px; }
+.brand span { border-left: 1px solid var(--border); padding-left: .75rem; color: var(--text-secondary); font-size: .85rem; }
+main h1 { font-size: clamp(1.65rem, 3vw, 2.4rem); letter-spacing: -.045em; }
+main section.rounded-lg { border-radius: 1rem; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.whatsapp-action { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; padding: .4rem .7rem; border-radius: 2rem; color: #b9f8ce; background: #113125; }
+.whatsapp-action:hover { background: #194633; }
+header nav a[aria-current="page"] { background: #322044; color: #f5eaff; }
