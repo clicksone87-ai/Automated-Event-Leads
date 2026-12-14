@@ -25,15 +25,14 @@ import time
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from typing import Any, ClassVar
 from urllib.parse import urlsplit
 from urllib.robotparser import RobotFileParser
 
 import httpx
 from bs4 import BeautifulSoup
-
-from datetime import UTC, datetime
-from email.utils import parsedate_to_datetime
 
 from pipeline.budget import METERED_HOSTS, ApiBudget, BudgetExceeded
 from pipeline.settings import Settings
@@ -173,7 +172,12 @@ class HttpFetcher:
                 wait = self._backoff(attempt)
             else:
                 provider = METERED_HOSTS.get(urlsplit(url).hostname or "")
-                if self.budget and provider and response.status_code in {401, 402, 403, 429}:
+                depleted = (
+                    provider == "serper"
+                    and response.status_code == 400
+                    and "not enough credits" in response.text.lower()
+                )
+                if self.budget and provider and (depleted or response.status_code in {401, 402, 403, 429}):
                     delay = 900 if response.status_code == 429 else 86400
                     retry = response.headers.get("Retry-After", "")
                     try:

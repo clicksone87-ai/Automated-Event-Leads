@@ -12,6 +12,7 @@ from pipeline.collectors.base import HttpFetcher
 from pipeline.collectors.serpapi_google import SerpApiGoogleCollector
 from pipeline.enricher.contacts import ContactFinder
 from pipeline.run import Query, RunOptions, RunStats, build_queries, collect
+from pipeline.scheduler import sync_free_searches
 
 
 def make_budget(session_factory, today, daily=2, monthly=3):
@@ -78,6 +79,35 @@ def test_retries_count_and_other_hosts_are_free(session_factory, today):
     assert calls.count("serpapi.com") == 2
     for _ in range(4):
         http.get_json("https://organiser.test/x")
+
+
+def test_serper_credit_error_pauses_only_serper(session_factory):
+    budget = ApiBudget(session_factory, {"serper": Limit(5, 5), "serpapi": Limit(5, 5)})
+    http = make_http(lambda _: httpx.Response(400, json={"message": "Not enough credits"}), budget)
+    with pytest.raises(BudgetExceeded, match="400"):
+        http.request("POST", "https://google.serper.dev/search")
+    assert budget.remaining("serper") == 0
+    assert budget.remaining("serpapi") == 5
+
+
+def test_free_balance_accounts_for_previous_billing_cycle(settings, session_factory, monkeypatch):
+    budget = ApiBudget.from_settings(settings, session_factory)
+    budget.consume("serpapi")
+    balance = {
+        "account_status": "Active",
+        "plan_name": "Free Plan",
+        "plan_searches_left": 2,
+    }
+    monkeypatch.setattr(
+        httpx,
+        "get",
+        lambda url, **kw: httpx.Response(200, request=httpx.Request("GET", url), json=balance),
+    )
+    assert sync_free_searches(settings, budget) == 3
+    assert budget.remaining("serpapi") == 2
+    balance["plan_searches_left"] = 0
+    assert sync_free_searches(settings, budget) == 1
+    assert budget.remaining("serpapi") == 0
 
 
 def test_collect_stops_cleanly_when_budget_is_used(settings, session_factory, today):

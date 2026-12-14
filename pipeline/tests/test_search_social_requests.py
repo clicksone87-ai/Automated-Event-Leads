@@ -157,7 +157,10 @@ def test_requests_run_before_event_searches(both, session_factory, today):
         return httpx.Response(200, json={"organic": []})
 
     http = http_for(handler)
-    with mock.patch.object(HttpFetcher, "from_settings", lambda *a, **k: http):
+    with (
+        mock.patch.object(HttpFetcher, "from_settings", lambda *a, **k: http),
+        mock.patch("pipeline.collectors.web_search.query_city", return_value=("London", "London")),
+    ):
         run_pipeline(
             RunOptions(
                 collectors=["web_search", "it_requests"], countries=["GB"], max_queries=1,

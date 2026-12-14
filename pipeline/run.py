@@ -92,6 +92,7 @@ class RunOptions:
 class RunStats:
     queries: int = 0
     attempts: int = 0
+    failed_queries: int = 0
     budget_stops: int = 0
     collected: int = 0
     rejected: Counter[str] = field(default_factory=Counter)
@@ -199,6 +200,7 @@ def collect(
                 log.warning("%s stopped: %s", collector.name, exc)
                 break
             except Exception as exc:  # one failing query must not stop the run
+                stats.failed_queries += 1
                 stats.errors.append(f"{collector.name} {q.country}/{q.lang}/{q.keyword}: {exc}")
                 log.warning("%s failed for %s: %s", collector.name, q, exc)
                 continue
@@ -451,6 +453,8 @@ def run_pipeline(
                 session.commit()
 
             _run_integrations(session, settings, opts, stats, today)
+            if stats.attempts and stats.failed_queries == stats.attempts:
+                raise RuntimeError("all collection queries failed")
             run.status = RunStatus.SUCCESS
         except Exception as exc:
             failed = True

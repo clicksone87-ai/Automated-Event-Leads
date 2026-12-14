@@ -1,13 +1,11 @@
-"""End-to-end orchestrator test with the mock collector on SQLite.
-
-TODO: a failure-path test (collector raising on every query -> error-rate alert).
-"""
+"""End-to-end orchestrator tests with the mock collector on SQLite."""
 
 from __future__ import annotations
 
 from dataclasses import replace
 from datetime import date
 
+import pytest
 from sqlalchemy import func, select
 
 from pipeline import alerts
@@ -27,6 +25,26 @@ def test_build_queries_respects_filters():
         queries and {q.lang for q in queries} == {"fr"} and {q.country for q in queries} == {"CH"}
     )
     assert len(build_queries(RunOptions(countries=["CH"], max_queries=2))) == 2
+
+
+def test_all_queries_failed_is_not_a_completed_batch(settings, session_factory, today, monkeypatch):
+    collector = MockCollector(settings, today=today)
+
+    def unavailable(*args):
+        raise RuntimeError("provider unavailable")
+
+    monkeypatch.setattr(collector, "fetch", unavailable)
+    with pytest.raises(RuntimeError, match="all collection queries failed"):
+        run_pipeline(
+            _opts(today, max_queries=2, alerts=False),
+            settings=settings,
+            session_factory=session_factory,
+            collectors=[collector],
+        )
+    with session_factory() as session:
+        run = session.scalars(select(Run)).one()
+        assert run.status == RunStatus.FAILED
+        assert run.stats["failed_queries"] == 2
 
 
 def test_paused_country_is_only_searched_when_named(monkeypatch):
