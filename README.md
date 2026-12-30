@@ -8,6 +8,10 @@
   Discover upcoming events, find the organizers behind them, and review outreach in Gmail.
 </p>
 
+<p align="center">
+  <a href="https://github.com/clicksone87-ai/Automated-Event-Leads/actions/workflows/ci.yml"><img src="https://github.com/clicksone87-ai/Automated-Event-Leads/actions/workflows/ci.yml/badge.svg?branch=main" alt="Continuous integration on main"></a>
+</p>
+
 ## Architecture
 
 ```mermaid
