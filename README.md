@@ -450,6 +450,7 @@ Run `uv run --project pipeline python -m pipeline.run --help` at the repository 
 | Setting | Purpose |
 | --- | --- |
 | `SEARCH_PROVIDERS` | Try providers in order. The default is `serper,serpapi`. Missing keys are skipped. |
+| `SERPER_KEY` | Enables Serper requests when included in the provider order. |
 
 </details>
 
