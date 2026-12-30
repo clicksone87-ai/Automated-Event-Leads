@@ -224,6 +224,26 @@ docker compose --profile auto logs --tail 50 scheduler
 
 The [draft worker](pipeline/outreach/gmail_drafts.py) prepares one message per eligible inbox for review. It has no send operation. Check Gmail for the current mailbox count. The CRM keeps the history of drafts it created.
 
+<details>
+<summary><strong>Connect a mailbox with IMAP</strong></summary>
+
+Use a dedicated mailbox and keep its app password in the local environment. Start with Gmail paused.
+
+```dotenv
+GMAIL_AUTH_MODE=imap
+GMAIL_SENDER=
+GMAIL_SENDER_NAME=
+GMAIL_APP_PASSWORD=
+DRAFT_MIN_SCORE=60
+MAX_DRAFTS_PER_RUN=1
+DAILY_DRAFT_LIMIT=1
+DRAFT_DRY_RUN=true
+```
+
+Fill in the sender, display name and app password. After reviewing the queue, set `DRAFT_DRY_RUN=false` and recreate the scheduler. Check the first draft in Gmail before raising the limits. [Event templates](pipeline/outreach/templates/) cover English, French, German, Italian, Portuguese and Spanish.
+
+</details>
+
 ## Local development (without Docker)
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you), Node 22 and
