@@ -15,6 +15,16 @@
   <img src="https://img.shields.io/badge/PostgreSQL-16-67509B?labelColor=242031" alt="PostgreSQL 16">
 </p>
 
+<p align="center">
+  <a href="#quick-start">Quick start</a> &nbsp; · &nbsp;
+  <a href="#using-the-dashboard">Dashboard</a> &nbsp; · &nbsp;
+  <a href="#live-collection">Collection</a> &nbsp; · &nbsp;
+  <a href="#gmail-drafts">Gmail</a> &nbsp; · &nbsp;
+  <a href="#api-reference">API</a> &nbsp; · &nbsp;
+  <a href="#configuration">Configuration</a> &nbsp; · &nbsp;
+  <a href="#development">Development</a>
+</p>
+
 ![Event Leads overview with monthly event volume, top cities and lead counts](docs/images/overview.png)
 
 <p align="center"><sub>Dashboard preview with fictional events and organizers</sub></p>
