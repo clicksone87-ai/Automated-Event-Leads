@@ -333,6 +333,7 @@ These examples use `GET`. Combine query parameters with `&`. The [event router](
 | `/events?region=Europe` | Listings in a specific region. |
 | `/events?country=FR` | Events in France. |
 | `/events?keyword=conference` | Matches the stored discovery keyword. |
+| `/events?from=2027-01-01&to=2027-01-31` | Listings with a start date in January 2027, including both endpoints. |
 
 </details>
 
