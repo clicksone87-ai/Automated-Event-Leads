@@ -489,6 +489,7 @@ The [usage ledger](pipeline/budget.py) tracks calls per database and counts retr
 | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, `REDDIT_USER_AGENT` | Configure the optional collector only after reviewing provider terms. |
 | `APIFY_TOKEN` | Authenticates actor calls when the corresponding collector and budget are enabled. |
 | `SHEETS_CLIENT_ID`, `SHEETS_CLIENT_SECRET`, `SHEETS_REFRESH_TOKEN` | OAuth credentials for optional Sheets sync. |
+| `SHEETS_SPREADSHEET_ID`, `SHEETS_WORKSHEET` | Select the destination and worksheet. The tab defaults to `Leads`. |
 
 </details>
 
