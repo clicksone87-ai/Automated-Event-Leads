@@ -362,6 +362,7 @@ Use `GET` with the [organizer router](api/routers/organizers.py). The API masks 
 | `/organizers?drafted=false` | Candidates for upcoming events before Gmail checks and the configured score threshold. |
 | `/organizers?drafted=true` | Records linked to a stored draft ID. |
 | `/organizers?min_score=75` | Only leads scoring at least 75. |
+| `/organizers?need=design` | Any design need. Use `it` for technology services. |
 
 </details>
 
