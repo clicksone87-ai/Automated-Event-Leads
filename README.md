@@ -358,6 +358,7 @@ Use `GET` with the [organizer router](api/routers/organizers.py). The API masks 
 | `/organizers?has_lead=true&has_contact=false` | Leads that need contact research. |
 | `/organizers?has_email=true` | Organizers with at least one stored email. |
 | `/organizers?has_phone=true&has_email=false` | Phone contacts without an email address. |
+| `/organizers?phone_ready=true` | Records eligible for a prepared phone message. |
 
 </details>
 
