@@ -69,6 +69,15 @@ These are the host ports in [docker-compose.yml](docker-compose.yml). Run `docke
 
 Start in **Overview** to see how many events the last run added or updated. The totals cover the full database.
 
+<details>
+<summary><strong>Event views and draft history</strong></summary>
+
+| View | What you can find |
+| --- | --- |
+| **Events** · `/events` | Upcoming events that have yet to be used in a draft. |
+
+</details>
+
 ## Local development (without Docker)
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you), Node 22 and
