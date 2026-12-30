@@ -327,6 +327,7 @@ These examples use `GET`. Combine query parameters with `&`. The [event router](
 | `/events/42` | One event with organizer and lead information when linked. Replace 42 with a saved ID. |
 | `/events?sort=created_at&order=desc` | Most recently added events first. |
 | `/events?upcoming_only=true` | Events starting today or later, including draft history. |
+| `/events?moved_to_drafts=false` | Upcoming events still in the inbox. |
 
 </details>
 
