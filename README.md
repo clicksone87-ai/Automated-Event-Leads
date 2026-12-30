@@ -171,6 +171,15 @@ Both sources require a start date at least 14 days away, a named organization an
 
 </details>
 
+<details>
+<summary><strong>How listings and business contacts are matched</strong></summary>
+
+| Stage | Rule |
+| --- | --- |
+| Time zones | The importer converts timestamps to the event city’s calendar date before testing the lead time. |
+
+</details>
+
 ## Local development (without Docker)
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you), Node 22 and
