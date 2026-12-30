@@ -178,6 +178,7 @@ Both sources require a start date at least 14 days away, a named organization an
 | --- | --- |
 | Time zones | The importer converts timestamps to the event city’s calendar date before testing the lead time. |
 | Published email | Accepts a recognized role address or an alias that matches the normalized organization name. A Gmail address can qualify. |
+| Office line | Paris can supply a single landline. Mobile, premium and ambiguous numbers are skipped. |
 
 </details>
 
