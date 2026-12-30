@@ -565,5 +565,6 @@ Start with `docker compose --profile auto ps` and check the service associated w
 | No events after setup | The default stack starts the web services and applies migrations. Run the mock job once in a clean demo database or import a live feed. |
 | Empty email queue | Use **All organizers** first. Check the next event, lead status, draft history and contact restrictions. |
 | No new search results | Review `docker compose --profile auto logs --tail 50 scheduler` for exhausted budgets, paused providers or missing keys. |
+| No new Gmail draft | Check the dry-run switch, daily allowance and the recipient in both Sent and Drafts. Review the scheduler log for retry messages. |
 
 </details>
