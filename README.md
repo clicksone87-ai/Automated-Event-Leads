@@ -258,6 +258,7 @@ Fill in the sender, display name and app password. After reviewing the queue, se
 | Mailbox history | The IMAP worker checks recipients in both Drafts and Sent before appending a message. An incomplete lookup stops that attempt. |
 | Interrupted write | A retry reconciles the mailbox first. It can recover a stored message ID or reuse the reserved slot when the message is absent. |
 | Concurrent workers | A PostgreSQL advisory lock prevents simultaneous IMAP checks against the same database. |
+| Daily allowance | The [reservation ledger](pipeline/outreach/draft_limit.py) resets at midnight in Karachi. A reserved slot can still be awaiting confirmation. |
 
 </details>
 
