@@ -255,6 +255,7 @@ Fill in the sender, display name and app password. After reviewing the queue, se
 | Recipient | Selects the first valid email. Skips the sender, automated inboxes and malformed addresses. |
 | Consent | The [eligibility rules](pipeline/outreach/eligibility.py) exclude DE, AT and AE and the corresponding email suffixes. |
 | Suppression | The [blocklist](pipeline/outreach/do_not_contact.py) takes priority over score and event timing. |
+| Mailbox history | The IMAP worker checks recipients in both Drafts and Sent before appending a message. An incomplete lookup stops that attempt. |
 
 </details>
 
