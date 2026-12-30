@@ -417,6 +417,7 @@ Run `uv run --project pipeline python -m pipeline.run --help` at the repository 
 | `--max-queries 8` | Limit query combinations. One combination may require several provider calls. |
 | `--query-offset 8` | Rotate the interleaved search list before selecting the next batch. |
 | `--skip-enrich` | Skip the organizer lookup on event pages. |
+| `--skip-contacts` | Skip the website and contact-provider stage. Published source contacts can still be stored. |
 
 </details>
 
