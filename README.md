@@ -399,6 +399,10 @@ Use a test record for writes. The [lead router](api/routers/leads.py) and [schem
 
 </details>
 
+## Configuration
+
+Use [.env.example](.env.example) as a starting point. Values set on the running process take precedence over the local file. Docker Compose can also supply service-specific overrides. Keep the real `.env`, contact exports and database backups private.
+
 ## Local development (without Docker)
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you), Node 22 and
