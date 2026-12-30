@@ -526,3 +526,16 @@ uv run --project api uvicorn api.main:app --reload
 ```
 
 </details>
+
+<details>
+<summary><strong>Start the dashboard locally</strong></summary>
+
+Open a second terminal. If the API uses a custom port, set `API_URL` for Next.js in `dashboard/.env.local`.
+
+```sh
+cd dashboard
+npm ci
+npm run dev
+```
+
+</details>
