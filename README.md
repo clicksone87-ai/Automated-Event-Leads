@@ -159,6 +159,17 @@ docker compose --profile live run --rm --build pipeline-live \
 
 Open **Latest events** to check the import. Review a sample of the organizers and confirm that the published inboxes belong to them before enabling drafts.
 
+<details>
+<summary><strong>What the two city feeds include</strong></summary>
+
+Both sources require a start date at least 14 days away, a named organization and a qualifying public email.
+
+| Source | Selection | Attribution |
+| --- | --- | --- |
+| [Paris Data](https://opendata.paris.fr/explore/assets/que-faire-a-paris-/) | Uses the event listing, local start date and published organization. Filters canceled or postponed titles. | Ville de Paris · ODbL 1.0 |
+
+</details>
+
 ## Local development (without Docker)
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you), Node 22 and
