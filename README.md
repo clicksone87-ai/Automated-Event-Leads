@@ -419,6 +419,7 @@ Run `uv run --project pipeline python -m pipeline.run --help` at the repository 
 | `--skip-enrich` | Skip the organizer lookup on event pages. |
 | `--skip-contacts` | Skip the website and contact-provider stage. Published source contacts can still be stored. |
 | `--skip-drafts` | Bypass the Gmail integration for this process. A separate scheduler remains active. |
+| `--skip-sheets` | Keep this run from copying leads to a spreadsheet. |
 
 </details>
 
