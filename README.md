@@ -437,6 +437,7 @@ Run `uv run --project pipeline python -m pipeline.run --help` at the repository 
 | `AUTH_REQUIRED` | The default Compose API requires login. Keep the API and dashboard settings consistent when overriding it. |
 | `API_TOKEN` | Optional bearer credential for direct API clients. Keep it on the server. |
 | `API_URL` | Next.js uses this server-side address. It defaults to `http://localhost:8000` outside Docker. |
+| `API_CORS_ORIGINS` | Comma-separated browser origins. Compose derives its origin from the dashboard port. |
 
 </details>
 
