@@ -206,6 +206,15 @@ docker compose --profile auto logs --tail 50 scheduler
 
 </details>
 
+<details>
+<summary><strong>Scheduling, retries and restarts</strong></summary>
+
+| Job | Behavior |
+| --- | --- |
+| Daily collection | The Compose scheduler defaults to 02:00 UTC. [Daily collect](.github/workflows/daily-collect.yml) on GitHub runs manually. |
+
+</details>
+
 ## Local development (without Docker)
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you), Node 22 and
