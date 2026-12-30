@@ -52,6 +52,17 @@ For a new installation, copy [.env.example](.env.example) to `.env` before start
 
 </details>
 
+<details>
+<summary><strong>Service addresses and port overrides</strong></summary>
+
+These are the host ports in [docker-compose.yml](docker-compose.yml). Run `docker compose ps` to see your active mappings.
+
+| Service | Default | Override |
+| --- | --- | --- |
+| Dashboard | [localhost:3000](http://localhost:3000) | `DASHBOARD_PORT` |
+
+</details>
+
 ## Architecture
 
 ```mermaid
