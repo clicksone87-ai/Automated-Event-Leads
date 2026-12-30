@@ -554,3 +554,14 @@ Run Python commands from the repository root. Run npm commands in `dashboard/` a
 | Local access | `node --test tests/local-access.mjs` on a test stack with login disabled. Set `DASHBOARD_TEST_URL` and `API_TEST_URL` for cross-checks. |
 
 </details>
+
+<details>
+<summary><strong>Troubleshooting</strong></summary>
+
+Start with `docker compose --profile auto ps` and check the service associated with the symptom.
+
+| Symptom | First check |
+| --- | --- |
+| No events after setup | The default stack starts the web services and applies migrations. Run the mock job once in a clean demo database or import a live feed. |
+
+</details>
