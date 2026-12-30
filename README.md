@@ -300,6 +300,17 @@ curl -fsS http://localhost:8000/health
 
 </details>
 
+<details>
+<summary><strong>Authentication and pagination</strong></summary>
+
+The local Compose stack requires sign-in by default. The [dashboard](dashboard/lib/api.ts) forwards its session from the server.
+
+| Operation | Contract |
+| --- | --- |
+| `POST /auth/login` | Supply `email` and `password` in a JSON body. On success the response contains a session `token`. |
+
+</details>
+
 ## Local development (without Docker)
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you), Node 22 and
