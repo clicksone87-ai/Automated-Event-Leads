@@ -422,6 +422,7 @@ Run `uv run --project pipeline python -m pipeline.run --help` at the repository 
 | `--skip-sheets` | Keep this run from copying leads to a spreadsheet. |
 | `--no-alerts` | Skip operational email and Slack alerts for this run. |
 | `--browser-fallback` | Allow the optional Playwright renderer for supported page fetches. Install the browser extra and Chromium first. |
+| `--trigger manual-review` | Store a label in `runs.trigger` for later inspection. |
 
 </details>
 
