@@ -335,6 +335,7 @@ These examples use `GET`. Combine query parameters with `&`. The [event router](
 | `/events?keyword=conference` | Matches the stored discovery keyword. |
 | `/events?from=2027-01-01&to=2027-01-31` | Listings with a start date in January 2027, including both endpoints. |
 | `/events?status=replied` | Events whose organizer has a lead marked as replied. |
+| `/events?sort=score&order=desc` | Highest lead scores first. Also supports `title`, `city`, `country`, `keyword`, `start_date` and `created_at`. |
 
 </details>
 
