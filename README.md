@@ -513,3 +513,16 @@ uv run --project pipeline python -m pipeline.run --mock --countries FR,ES --no-a
 ```
 
 </details>
+
+<details>
+<summary><strong>Start FastAPI with automatic reload</strong></summary>
+
+Use the same database URL as the pipeline. Set `AUTH_REQUIRED=true` in `.env` for login and create your development user once.
+
+```sh
+uv sync --project api --locked
+uv run --project api python -m api.create_user you@example.com
+uv run --project api uvicorn api.main:app --reload
+```
+
+</details>
