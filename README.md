@@ -499,3 +499,17 @@ The [usage ledger](pipeline/budget.py) tracks calls per database and counts retr
 ## Development
 
 The [Python pipeline](pipeline/README.md) writes to PostgreSQL. [FastAPI](api/README.md) serves data and validates edits. The [Next.js dashboard](dashboard/README.md) calls the API from the server. Use Python 3.12, uv and Node.js 22 to work on these components locally.
+
+<details>
+<summary><strong>Set up the database and run a local import</strong></summary>
+
+From the root, point `DATABASE_URL` at a development database. These commands use the Compose database with the default port.
+
+```sh
+docker compose up -d --wait db
+uv sync --project pipeline --locked
+uv run --project pipeline alembic -c pipeline/alembic.ini upgrade head
+uv run --project pipeline python -m pipeline.run --mock --countries FR,ES --no-alerts
+```
+
+</details>
