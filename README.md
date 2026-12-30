@@ -105,6 +105,13 @@ Filter by date, country or keyword. Event titles open the source listing. Organi
 
 </details>
 
+<details>
+<summary><strong>Preview lead scoring and contact controls</strong></summary>
+
+![Sample organizer records with scores, suggested services, contacts and status controls](docs/images/leads.png)
+
+</details>
+
 ## Local development (without Docker)
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you), Node 22 and
