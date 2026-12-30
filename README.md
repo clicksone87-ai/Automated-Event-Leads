@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="dashboard/public/clicksone-emblem.png" width="54" alt="ClicksOne">
+</p>
+
 <h1 align="center">Event Leads</h1>
 
 <p align="center">
