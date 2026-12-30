@@ -350,6 +350,7 @@ Use `GET` with the [organizer router](api/routers/organizers.py). The API masks 
 | --- | --- |
 | `/organizers` | All organizers, including records that have no lead. |
 | `/organizers/42` | A single organizer, its lead if present and its events. |
+| `/organizers?organizer_id=42` | An exact match in the standard list response. |
 
 </details>
 
