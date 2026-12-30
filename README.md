@@ -19,6 +19,8 @@
 
 <p align="center"><sub>Dashboard preview with fictional events and organizers</sub></p>
 
+A festival may list ten events under one contact address. Event Leads keeps the listings together under the organizer, scores the opportunity, and prepares a draft for the next eligible event. **You review and send it in Gmail.**
+
 ## Architecture
 
 ```mermaid
