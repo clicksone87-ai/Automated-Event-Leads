@@ -456,6 +456,7 @@ Run `uv run --project pipeline python -m pipeline.run --help` at the repository 
 | `REQUEST_DELAY_SECONDS` | Minimum request spacing for the shared fetcher. Default 1.5 seconds. |
 | `MAX_RETRIES` | Default 3 retries for eligible network errors and response codes. |
 | `REQUEST_TIMEOUT_SECONDS` | The shared fetcher uses 20 seconds by default. |
+| `HTTP_USER_AGENT` | Identify your crawler and provide a real contact URL. Page requests respect `robots.txt`. |
 
 </details>
 
