@@ -324,6 +324,7 @@ These examples use `GET`. Combine query parameters with `&`. The [event router](
 | Request | Result |
 | --- | --- |
 | `/events` | All saved listings, with the earliest dated events first. |
+| `/events/42` | One event with organizer and lead information when linked. Replace 42 with a saved ID. |
 
 </details>
 
