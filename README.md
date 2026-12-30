@@ -273,6 +273,7 @@ See [the example environment](.env.example) for the complete list. Keep credenti
 | `GMAIL_SENDER` | Mailbox address used for the draft and to exclude self-addressed outreach. |
 | `GMAIL_SENDER_NAME` | Display name in the message. The template uses the mailbox address if the name is blank. |
 | `GMAIL_APP_PASSWORD` | Private app password for the IMAP mailbox. |
+| `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN` | OAuth credentials for API drafts, labels and thread checks. |
 
 </details>
 
