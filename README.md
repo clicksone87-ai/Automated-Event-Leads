@@ -387,6 +387,15 @@ Use a test record for writes. The [lead router](api/routers/leads.py) and [schem
 
 </details>
 
+<details>
+<summary><strong>Common API responses</strong></summary>
+
+| Status | What to check |
+| --- | --- |
+| `401` | Check the session or API token. On the login route, verify the email and password. |
+
+</details>
+
 ## Local development (without Docker)
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you), Node 22 and
