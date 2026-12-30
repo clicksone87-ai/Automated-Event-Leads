@@ -167,6 +167,7 @@ Both sources require a start date at least 14 days away, a named organization an
 | Source | Selection | Attribution |
 | --- | --- | --- |
 | [Paris Data](https://opendata.paris.fr/explore/assets/que-faire-a-paris-/) | Uses the event listing, local start date and published organization. Filters canceled or postponed titles. | Ville de Paris · ODbL 1.0 |
+| [Linked Events](https://api.hel.fi/linkedevents/v1/) | Checks up to 100 listings in a 60-day window. Retains scheduled events with provider details and a link. | City of Helsinki · CC BY 4.0 |
 
 </details>
 
