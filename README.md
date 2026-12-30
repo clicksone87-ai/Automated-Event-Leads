@@ -444,6 +444,15 @@ Run `uv run --project pipeline python -m pipeline.run --help` at the repository 
 
 </details>
 
+<details>
+<summary><strong>Search and network settings</strong></summary>
+
+| Setting | Purpose |
+| --- | --- |
+| `SEARCH_PROVIDERS` | Try providers in order. The default is `serper,serpapi`. Missing keys are skipped. |
+
+</details>
+
 ## Local development (without Docker)
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you), Node 22 and
