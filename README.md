@@ -220,6 +220,10 @@ docker compose --profile auto logs --tail 50 scheduler
 
 </details>
 
+## Gmail drafts
+
+The [draft worker](pipeline/outreach/gmail_drafts.py) prepares one message per eligible inbox for review. It has no send operation. Check Gmail for the current mailbox count. The CRM keeps the history of drafts it created.
+
 ## Local development (without Docker)
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you), Node 22 and
@@ -243,10 +247,3 @@ cd dashboard && npm install && npm run dev   # API_URL defaults to http://localh
 
 Lint everything with `uvx ruff check . && uvx ruff format --check .` and
 `(cd dashboard && npm run lint)`.
-
-## Guard rails
-
-- **No automatic sending.** `pipeline/outreach/gmail_drafts.py` has no send code path, and a test enforces this.
-- **Source terms.** Every source is classified in [docs/sources-and-terms.md](docs/sources-and-terms.md). Sources marked not approved stay out of `COLLECTORS`.
-- **Polite crawling.** Requests are throttled and retried with backoff. Page fetches respect `robots.txt`. Playwright is used only as an opt-in fallback.
-- **API keys never reach logs or the `runs` table.** Query strings are removed from error messages.
