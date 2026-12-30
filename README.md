@@ -181,6 +181,7 @@ Both sources require a start date at least 14 days away, a named organization an
 | Office line | Paris can supply a single landline. Mobile, premium and ambiguous numbers are skipped. |
 | Shared inbox | City feeds reuse an exact inbox within the same country. A co-host with a different name cannot add a phone number through that match. |
 | URL match | The [cleaner](pipeline/cleaner/dedupe.py) compares canonical URLs after removing tracking noise. |
+| Title match | Within a run, the same city and start date allow a fuzzy title comparison with a default threshold of 90. |
 
 </details>
 
