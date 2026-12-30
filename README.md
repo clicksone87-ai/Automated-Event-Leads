@@ -123,6 +123,7 @@ Choose a status and press **Save**. The dashboard lets you correct a status late
 | `contacted` | Use after sending. The first transition records the contact time. |
 | `replied` | Record an answer manually with IMAP. The OAuth integration can also detect replies on linked threads. |
 | `closed` | Keep the record in history and exclude it from new drafting. |
+| **Mark do not contact** | Suppress matching names, domains and email addresses. Review shared domains before applying this action. |
 
 </details>
 
