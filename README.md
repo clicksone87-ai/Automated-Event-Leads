@@ -365,6 +365,7 @@ Use `GET` with the [organizer router](api/routers/organizers.py). The API masks 
 | `/organizers?need=design` | Any design need. Use `it` for technology services. |
 | `/organizers?need=landing_page` | A specific [service tag](pipeline/scoring/needs_tagger.py). |
 | `/organizers?need=asked` | Organizations with a linked request for services. |
+| `/organizers?sort=next_event&order=asc` | Soonest upcoming date first. Other sort fields are `score`, `events` and `name`. |
 
 </details>
 
