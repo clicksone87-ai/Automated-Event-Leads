@@ -423,6 +423,7 @@ Run `uv run --project pipeline python -m pipeline.run --help` at the repository 
 | `--no-alerts` | Skip operational email and Slack alerts for this run. |
 | `--browser-fallback` | Allow the optional Playwright renderer for supported page fetches. Install the browser extra and Chromium first. |
 | `--trigger manual-review` | Store a label in `runs.trigger` for later inspection. |
+| `--log-level WARNING` | Choose a Python log level. The default is `INFO`. |
 
 </details>
 
