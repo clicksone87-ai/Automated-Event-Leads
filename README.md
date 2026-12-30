@@ -157,6 +157,8 @@ docker compose --profile live run --rm --build pipeline-live \
   --skip-drafts --skip-sheets --no-alerts
 ```
 
+Open **Latest events** to check the import. Review a sample of the organizers and confirm that the published inboxes belong to them before enabling drafts.
+
 ## Local development (without Docker)
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you), Node 22 and
