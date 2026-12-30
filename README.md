@@ -488,6 +488,7 @@ The [usage ledger](pipeline/budget.py) tracks calls per database and counts retr
 | `EVENTBRITE_TOKEN` | Authenticates official event lookups for IDs discovered through SerpAPI. |
 | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, `REDDIT_USER_AGENT` | Configure the optional collector only after reviewing provider terms. |
 | `APIFY_TOKEN` | Authenticates actor calls when the corresponding collector and budget are enabled. |
+| `SHEETS_CLIENT_ID`, `SHEETS_CLIENT_SECRET`, `SHEETS_REFRESH_TOKEN` | OAuth credentials for optional Sheets sync. |
 
 </details>
 
