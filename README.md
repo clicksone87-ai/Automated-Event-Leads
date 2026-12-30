@@ -496,26 +496,6 @@ The [usage ledger](pipeline/budget.py) tracks calls per database and counts retr
 
 </details>
 
-## Local development (without Docker)
+## Development
 
-Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you), Node 22 and
-a Postgres you can reach. `docker compose up db` is enough.
-
-```bash
-# Pipeline
-uv sync --project pipeline
-uv run --project pipeline alembic -c pipeline/alembic.ini upgrade head
-uv run --project pipeline python -m pipeline.run --mock --countries DE,ES,BR
-(cd pipeline && uv run pytest)
-
-# API (run from the repo root so `pipeline` and `api` are importable)
-uv sync --project api
-uv run --project api uvicorn api.main:app --reload
-(cd api && uv run pytest)
-
-# Dashboard
-cd dashboard && npm install && npm run dev   # API_URL defaults to http://localhost:8000
-```
-
-Lint everything with `uvx ruff check . && uvx ruff format --check .` and
-`(cd dashboard && npm run lint)`.
+The [Python pipeline](pipeline/README.md) writes to PostgreSQL. [FastAPI](api/README.md) serves data and validates edits. The [Next.js dashboard](dashboard/README.md) calls the API from the server. Use Python 3.12, uv and Node.js 22 to work on these components locally.
