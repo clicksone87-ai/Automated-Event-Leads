@@ -244,6 +244,15 @@ Fill in the sender, display name and app password. After reviewing the queue, se
 
 </details>
 
+<details>
+<summary><strong>Which leads qualify for a draft?</strong></summary>
+
+| Check | Behavior |
+| --- | --- |
+| Lead | Requires `new` status, no existing draft reference and a score at or above the threshold. |
+
+</details>
+
 ## Local development (without Docker)
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you), Node 22 and
