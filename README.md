@@ -478,6 +478,15 @@ The [usage ledger](pipeline/budget.py) tracks calls per database and counts retr
 
 </details>
 
+<details>
+<summary><strong>Optional services and alerts</strong></summary>
+
+| Setting | Purpose |
+| --- | --- |
+| `HUNTER_KEY` | Enables a domain lookup when the website search yields no email. |
+
+</details>
+
 ## Local development (without Docker)
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you), Node 22 and
