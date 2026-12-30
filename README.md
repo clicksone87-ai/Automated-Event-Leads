@@ -1,19 +1,8 @@
-# event-leads
+<h1 align="center">Event Leads</h1>
 
-Finds event organisers in **Europe, North America and South America** who are likely to need
-design work (posters, social carousels, landing pages, websites). It scores them as leads and
-prepares **Gmail drafts** for a human to review. It never sends email on its own.
-
-```
-collect -> clean -> enrich -> score -> upsert -> drafts -> alerts      (daily, 02:00 UTC)
-```
-
-| Folder        | What it is                                                            | Stack                                        |
-| ------------- | --------------------------------------------------------------------- | -------------------------------------------- |
-| `pipeline/`   | Collectors, cleaning, enrichment, scoring, outreach drafts, exports   | Python 3.12, uv, httpx, SQLAlchemy 2, alembic |
-| `api/`        | Read API for the dashboard, plus lead status updates                  | FastAPI                                      |
-| `dashboard/`  | KPIs, charts, a filterable events table, organisers and lead status   | Next.js 15, Tailwind 4, Recharts             |
-| `docs/`       | Architecture, terms of service per source, runbook                    | Markdown                                     |
+<p align="center">
+  Discover upcoming events, find the organizers behind them, and review outreach in Gmail.
+</p>
 
 ## Architecture
 
@@ -150,18 +139,3 @@ awake with Docker, Postgres and network access available.
 - **Source terms.** Every source is classified in [docs/sources-and-terms.md](docs/sources-and-terms.md). Sources marked not approved stay out of `COLLECTORS`.
 - **Polite crawling.** Requests are throttled and retried with backoff. Page fetches respect `robots.txt`. Playwright is used only as an opt-in fallback.
 - **API keys never reach logs or the `runs` table.** Query strings are removed from error messages.
-
-## Project status and TODOs
-
-This is a starter scaffold. Each file has `TODO` comments marking the next steps. The main ones:
-
-- [ ] Real collectors: validate Eventbrite and Luma parsing against live responses, and record fixtures for tests
-- [x] Load the full GeoNames `cities15000` file (`pipeline/scripts/build_geonames.py`)
-- [x] Re-check contacts after 90 days
-- [ ] Apollo enrichment (skipped: free tier only)
-- [x] Detect replies from Gmail to move leads to `replied` automatically
-- [x] Dashboard login (users stored in Postgres)
-- [x] Events from Facebook and Instagram (search, and Apify when a token is set)
-- [x] IT service requests
-- [x] Serper, Brave (opt-in) and Apify
-- [ ] Deployment targets for `api/` and `dashboard/` (Fly.io, Render or Vercel)
