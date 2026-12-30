@@ -436,6 +436,7 @@ Run `uv run --project pipeline python -m pipeline.run --help` at the repository 
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Set these before initializing a new database volume. The sample credentials are for local development. |
 | `AUTH_REQUIRED` | The default Compose API requires login. Keep the API and dashboard settings consistent when overriding it. |
 | `API_TOKEN` | Optional bearer credential for direct API clients. Keep it on the server. |
+| `API_URL` | Next.js uses this server-side address. It defaults to `http://localhost:8000` outside Docker. |
 
 </details>
 
