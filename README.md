@@ -276,6 +276,7 @@ See [the example environment](.env.example) for the complete list. Keep credenti
 | `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN` | OAuth credentials for API drafts, labels and thread checks. |
 | `DRAFT_DRY_RUN` | Set to `true` to skip Gmail access while continuing collection. |
 | `DRAFT_MIN_SCORE` | Defaults to 60. Zero includes all scores that pass the other checks. |
+| `MAX_DRAFTS_PER_RUN` | Defaults to 25 newly created messages per pass. |
 
 </details>
 
