@@ -487,6 +487,7 @@ The [usage ledger](pipeline/budget.py) tracks calls per database and counts retr
 | `APOLLO_KEY` | Provides company information when `apollo_companies` is enabled. |
 | `EVENTBRITE_TOKEN` | Authenticates official event lookups for IDs discovered through SerpAPI. |
 | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, `REDDIT_USER_AGENT` | Configure the optional collector only after reviewing provider terms. |
+| `APIFY_TOKEN` | Authenticates actor calls when the corresponding collector and budget are enabled. |
 
 </details>
 
