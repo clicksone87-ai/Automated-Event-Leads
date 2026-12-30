@@ -216,6 +216,7 @@ docker compose --profile auto logs --tail 50 scheduler
 | City feeds | In continuous mode, a successful import runs once per UTC day. Failed or incomplete attempts can retry after an hour. |
 | IMAP queue | In continuous mode, the worker checks on startup and waits five minutes after each check. It can run independently of collection. |
 | Configuration changes | After editing `.env`, run `docker compose --profile auto up -d --force-recreate scheduler`. Check local overrides if the behavior differs. |
+| Availability | The host must be awake, with Docker, the database and network access available. A GitHub push alone cannot keep the worker running. |
 
 </details>
 
