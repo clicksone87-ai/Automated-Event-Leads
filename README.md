@@ -184,6 +184,7 @@ Both sources require a start date at least 14 days away, a named organization an
 | Title match | Within a run, the same city and start date allow a fuzzy title comparison with a default threshold of 90. |
 | Repeat import | The [repository](pipeline/db/repository.py) updates an existing event by URL. New URLs can create new records. |
 | Lead creation | An organizer with only a phone number can appear in the phone queue before a lead exists. |
+| Search coverage | [Markets](pipeline/config/countries.yaml) select countries and languages. [Keywords](pipeline/config/keywords.yaml) supply the phrases for each language. |
 
 </details>
 
