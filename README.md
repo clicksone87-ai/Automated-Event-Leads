@@ -394,6 +394,7 @@ Use a test record for writes. The [lead router](api/routers/leads.py) and [schem
 | --- | --- |
 | `401` | Check the session or API token. On the login route, verify the email and password. |
 | `404` | Check the resource type and ID against a fresh list response. |
+| `422` | Inspect `detail` for a bad date, sort key, status or empty update body. |
 
 </details>
 
