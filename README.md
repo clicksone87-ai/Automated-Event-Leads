@@ -452,6 +452,7 @@ Run `uv run --project pipeline python -m pipeline.run --help` at the repository 
 | `SEARCH_PROVIDERS` | Try providers in order. The default is `serper,serpapi`. Missing keys are skipped. |
 | `SERPER_KEY` | Enables Serper requests when included in the provider order. |
 | `SERPAPI_KEY` | Used for SerpAPI web and event queries. |
+| `SERPAPI_SYNC_FREE_PLAN` | When enabled, continuous mode verifies the active free balance. Unverified balances pause SerpAPI searches. |
 
 </details>
 
