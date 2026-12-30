@@ -548,5 +548,6 @@ Run Python commands from the repository root. Run npm commands in `dashboard/` a
 | Check | Command |
 | --- | --- |
 | Pipeline tests | `uv run --project pipeline pytest pipeline/tests -q` |
+| API tests | `uv run --project api pytest api/tests -q` |
 
 </details>
