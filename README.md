@@ -539,3 +539,14 @@ npm run dev
 ```
 
 </details>
+
+<details>
+<summary><strong>Run the checks used in development</strong></summary>
+
+Run Python commands from the repository root. Run npm commands in `dashboard/` after `npm ci`.
+
+| Check | Command |
+| --- | --- |
+| Pipeline tests | `uv run --project pipeline pytest pipeline/tests -q` |
+
+</details>
