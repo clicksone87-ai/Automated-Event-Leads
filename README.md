@@ -137,6 +137,7 @@ The [scoring function](pipeline/scoring/lead_score.py) stores the contribution o
 | --- | --- | --- |
 | Time to next event | 35 | Full weight at 15–90 days. The factor is 0.5 for days 0–14, 0.7 for days 91–180 and 0.4 beyond that. No upcoming date scores zero. |
 | Event volume | 30 | Six points per stored event, up to five events. |
+| Service needs | 20 | Five points per distinct recognized need, capped at four. |
 
 </details>
 
