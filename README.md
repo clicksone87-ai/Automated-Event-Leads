@@ -378,6 +378,7 @@ Use a test record for writes. The [lead router](api/routers/leads.py) and [schem
 | Request | Behavior |
 | --- | --- |
 | `GET /leads` | Returns lead records in descending score order. |
+| `GET /leads?status=new&min_score=60` | New leads that meet an example score threshold. |
 
 </details>
 
