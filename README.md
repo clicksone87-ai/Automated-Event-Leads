@@ -60,6 +60,7 @@ These are the host ports in [docker-compose.yml](docker-compose.yml). Run `docke
 | Service | Default | Override |
 | --- | --- | --- |
 | Dashboard | [localhost:3000](http://localhost:3000) | `DASHBOARD_PORT` |
+| FastAPI | [localhost:8000/docs](http://localhost:8000/docs) | `API_PORT` |
 
 </details>
 
