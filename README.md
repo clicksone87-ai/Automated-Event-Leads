@@ -61,6 +61,7 @@ These are the host ports in [docker-compose.yml](docker-compose.yml). Run `docke
 | --- | --- | --- |
 | Dashboard | [localhost:3000](http://localhost:3000) | `DASHBOARD_PORT` |
 | FastAPI | [localhost:8000/docs](http://localhost:8000/docs) | `API_PORT` |
+| PostgreSQL | `localhost:5432` | `POSTGRES_PORT` changes the host port. Containers use `db:5432`. |
 
 </details>
 
