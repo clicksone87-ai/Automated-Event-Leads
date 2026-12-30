@@ -440,6 +440,7 @@ Run `uv run --project pipeline python -m pipeline.run --help` at the repository 
 | `API_CORS_ORIGINS` | Comma-separated browser origins. Compose derives its origin from the dashboard port. |
 | `COOKIE_SECURE` | Set to `true` for HTTPS sessions. Local HTTP development defaults to `false`. |
 | `RUN_HOUR_UTC` | Hour from 0 to 23 in daily mode. Defaults to 2. |
+| `LIVE_COLLECTORS` | Overrides the Compose live worker’s collector list. A direct Python run reads `COLLECTORS`. |
 
 </details>
 
