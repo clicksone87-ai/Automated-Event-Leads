@@ -460,6 +460,17 @@ Run `uv run --project pipeline python -m pipeline.run --help` at the repository 
 
 </details>
 
+<details>
+<summary><strong>Provider budgets</strong></summary>
+
+The [usage ledger](pipeline/budget.py) tracks calls per database and counts retries. Daily budgets use UTC. Monthly limits use a rolling 31-day window. Check your own plan before enabling a provider.
+
+| Setting | Purpose |
+| --- | --- |
+| `SERPAPI_DAILY_LIMIT`, `SERPAPI_MONTHLY_LIMIT` | Default ceilings of 8 and 240 calls. |
+
+</details>
+
 ## Local development (without Docker)
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you), Node 22 and
