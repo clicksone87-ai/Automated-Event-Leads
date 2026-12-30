@@ -32,6 +32,12 @@ docker compose run --rm api python -m api.create_user you@example.com
 
 Replace `you@example.com` with your sign-in email. Choose a password of at least 10 characters. Running the same command for an existing user resets their password and ends their sessions.
 
+**Load the demo once** in a clean database. This writes sample records, so skip it on a system that already holds real leads.
+
+```sh
+docker compose --profile mock run --rm --build pipeline
+```
+
 ## Architecture
 
 ```mermaid
