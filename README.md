@@ -112,6 +112,17 @@ Filter by date, country or keyword. Event titles open the source listing. Organi
 
 </details>
 
+<details>
+<summary><strong>How to record outreach</strong></summary>
+
+Choose a status and press **Save**. The dashboard lets you correct a status later.
+
+| Control | Effect |
+| --- | --- |
+| `new` | The lead can qualify for a draft. Creating a draft leaves the lead in this state. |
+
+</details>
+
 ## Local development (without Docker)
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you), Node 22 and
