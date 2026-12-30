@@ -270,6 +270,7 @@ See [the example environment](.env.example) for the complete list. Keep credenti
 | Setting | Meaning |
 | --- | --- |
 | `GMAIL_AUTH_MODE` | Use `imap` for mailbox checks. The default `oauth` uses the Gmail API. |
+| `GMAIL_SENDER` | Mailbox address used for the draft and to exclude self-addressed outreach. |
 
 </details>
 
