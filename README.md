@@ -470,6 +470,7 @@ The [usage ledger](pipeline/budget.py) tracks calls per database and counts retr
 | `SERPAPI_DAILY_LIMIT`, `SERPAPI_MONTHLY_LIMIT` | Default ceilings of 8 and 240 calls. |
 | `SERPAPI_MAX_PAGES` | Defaults to one page per query. Additional result pages consume calls. |
 | `SERPER_DAILY_LIMIT`, `SERPER_TOTAL_LIMIT` | Daily and lifetime ceilings of 25 and 2,400 calls. |
+| `HUNTER_DAILY_LIMIT`, `HUNTER_MONTHLY_LIMIT` | Defaults of 5 and 45 contact lookups. |
 
 </details>
 
