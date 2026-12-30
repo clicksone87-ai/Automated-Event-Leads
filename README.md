@@ -356,6 +356,7 @@ Use `GET` with the [organizer router](api/routers/organizers.py). The API masks 
 | `/organizers?has_lead=true` | Organizer records linked to leads, even without an upcoming event. |
 | `/organizers?has_contact=true` | Records with a stored email address or phone number. |
 | `/organizers?has_lead=true&has_contact=false` | Leads that need contact research. |
+| `/organizers?has_email=true` | Organizers with at least one stored email. |
 
 </details>
 
