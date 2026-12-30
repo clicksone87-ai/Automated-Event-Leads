@@ -78,6 +78,7 @@ Start in **Overview** to see how many events the last run added or updated. The 
 | **Latest events** · `/events?view=latest` | All saved listings ordered by import time, including past events. |
 | **All upcoming** · `/events?view=upcoming` | Upcoming listings across both the inbox and draft history. |
 | **Draft events** · `/drafts/events` | Events that supplied the context for a draft. |
+| **Drafts created** · `/drafts` | Lead records with a draft reference. Several leads can share an inbox, and a recorded message may have been sent. |
 
 </details>
 
