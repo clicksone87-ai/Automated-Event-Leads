@@ -438,6 +438,7 @@ Run `uv run --project pipeline python -m pipeline.run --help` at the repository 
 | `API_TOKEN` | Optional bearer credential for direct API clients. Keep it on the server. |
 | `API_URL` | Next.js uses this server-side address. It defaults to `http://localhost:8000` outside Docker. |
 | `API_CORS_ORIGINS` | Comma-separated browser origins. Compose derives its origin from the dashboard port. |
+| `COOKIE_SECURE` | Set to `true` for HTTPS sessions. Local HTTP development defaults to `false`. |
 
 </details>
 
