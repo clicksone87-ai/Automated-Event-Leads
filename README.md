@@ -30,6 +30,8 @@ docker compose up -d --build
 docker compose run --rm api python -m api.create_user you@example.com
 ```
 
+Replace `you@example.com` with your sign-in email. Choose a password of at least 10 characters. Running the same command for an existing user resets their password and ends their sessions.
+
 ## Architecture
 
 ```mermaid
