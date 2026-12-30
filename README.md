@@ -40,6 +40,18 @@ docker compose --profile mock run --rm --build pipeline
 
 Open the [dashboard](http://localhost:3000), sign in, and choose **Events**. Select an organizer to inspect its contact record.
 
+<details>
+<summary><strong>Create a local environment file</strong></summary>
+
+For a new installation, copy [.env.example](.env.example) to `.env` before startup. Keep any existing `.env`. The live and scheduler profiles read this file.
+
+| Shell | Create the file when missing |
+| --- | --- |
+| PowerShell | `if (-not (Test-Path .env)) { Copy-Item .env.example .env }` |
+| Bash | `cp -n .env.example .env` |
+
+</details>
+
 ## Architecture
 
 ```mermaid
