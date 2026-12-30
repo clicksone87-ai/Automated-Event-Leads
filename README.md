@@ -212,6 +212,7 @@ docker compose --profile auto logs --tail 50 scheduler
 | Job | Behavior |
 | --- | --- |
 | Daily collection | The Compose scheduler defaults to 02:00 UTC. [Daily collect](.github/workflows/daily-collect.yml) on GitHub runs manually. |
+| Continuous search | Enabling continuous mode replaces the daily timer. The scheduler rotates through batches of eight queries within the available budget. |
 
 </details>
 
