@@ -354,6 +354,7 @@ Use `GET` with the [organizer router](api/routers/organizers.py). The API masks 
 | `/organizers?q=studio` | Names containing “studio”, ignoring case. |
 | `/organizers?country=ES&status=new` | Spanish organizers whose leads are still new. |
 | `/organizers?has_lead=true` | Organizer records linked to leads, even without an upcoming event. |
+| `/organizers?has_contact=true` | Records with a stored email address or phone number. |
 
 </details>
 
