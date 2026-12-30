@@ -98,6 +98,7 @@ Filter by date, country or keyword. Event titles open the source listing. Organi
 | --- | --- |
 | **All leads** · `/leads` | Find older leads, including those with no upcoming event or public contact details. |
 | **Organizers** · `/organizers` | Review new organizers with an upcoming event, an email address and no recorded draft. |
+| **All organizers** · `/organizers?view=all` | Find a specific organization even when the email queue is empty. |
 
 </details>
 
