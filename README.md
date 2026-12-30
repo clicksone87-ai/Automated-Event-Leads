@@ -490,6 +490,7 @@ The [usage ledger](pipeline/budget.py) tracks calls per database and counts retr
 | `APIFY_TOKEN` | Authenticates actor calls when the corresponding collector and budget are enabled. |
 | `SHEETS_CLIENT_ID`, `SHEETS_CLIENT_SECRET`, `SHEETS_REFRESH_TOKEN` | OAuth credentials for optional Sheets sync. |
 | `SHEETS_SPREADSHEET_ID`, `SHEETS_WORKSHEET` | Select the destination and worksheet. The tab defaults to `Leads`. |
+| `SLACK_WEBHOOK_URL` | Private destination for run alerts when notifications are enabled. |
 
 </details>
 
