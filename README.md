@@ -566,5 +566,6 @@ Start with `docker compose --profile auto ps` and check the service associated w
 | Empty email queue | Use **All organizers** first. Check the next event, lead status, draft history and contact restrictions. |
 | No new search results | Review `docker compose --profile auto logs --tail 50 scheduler` for exhausted budgets, paused providers or missing keys. |
 | No new Gmail draft | Check the dry-run switch, daily allowance and the recipient in both Sent and Drafts. Review the scheduler log for retry messages. |
+| Event counts differ | Compare the inbox, all upcoming events and draft history. Only Latest events includes the complete history by default. |
 
 </details>
