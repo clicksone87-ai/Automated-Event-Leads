@@ -472,6 +472,7 @@ The [usage ledger](pipeline/budget.py) tracks calls per database and counts retr
 | `SERPER_DAILY_LIMIT`, `SERPER_TOTAL_LIMIT` | Daily and lifetime ceilings of 25 and 2,400 calls. |
 | `HUNTER_DAILY_LIMIT`, `HUNTER_MONTHLY_LIMIT` | Defaults of 5 and 45 contact lookups. |
 | `APOLLO_DAILY_LIMIT`, `APOLLO_MONTHLY_LIMIT` | Both default to zero. Company enrichment also requires the collector and key. |
+| `APIFY_DAILY_LIMIT`, `APIFY_MONTHLY_LIMIT` | Defaults of 0 and 60. Review source conditions before enabling. |
 
 </details>
 
