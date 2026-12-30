@@ -434,6 +434,7 @@ Run `uv run --project pipeline python -m pipeline.run --help` at the repository 
 | --- | --- |
 | `DATABASE_URL` | Connection string for local Python processes. Compose supplies a separate internal URL to services. |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Set these before initializing a new database volume. The sample credentials are for local development. |
+| `AUTH_REQUIRED` | The default Compose API requires login. Keep the API and dashboard settings consistent when overriding it. |
 
 </details>
 
