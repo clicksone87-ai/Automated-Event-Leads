@@ -38,6 +38,8 @@ Replace `you@example.com` with your sign-in email. Choose a password of at least
 docker compose --profile mock run --rm --build pipeline
 ```
 
+Open the [dashboard](http://localhost:3000), sign in, and choose **Events**. Select an organizer to inspect its contact record.
+
 ## Architecture
 
 ```mermaid
