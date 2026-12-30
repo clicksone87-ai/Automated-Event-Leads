@@ -413,6 +413,7 @@ Run `uv run --project pipeline python -m pipeline.run --help` at the repository 
 | `--mock` | Generate sample events and bypass enrichment, Gmail and Sheets. Add `--no-alerts` if alerts are configured. |
 | `--collectors paris_events,helsinki_events` | Choose collectors explicitly for this run. |
 | `--countries FR,FI` | Limit markets using two-letter country codes. |
+| `--langs fr,en` | Restrict the languages used to build queries. |
 
 </details>
 
