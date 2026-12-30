@@ -569,3 +569,12 @@ Start with `docker compose --profile auto ps` and check the service associated w
 | Event counts differ | Compare the inbox, all upcoming events and draft history. Only Latest events includes the complete history by default. |
 
 </details>
+
+---
+
+<p align="center">
+  <a href="docs/architecture.md">Architecture</a> &nbsp; · &nbsp;
+  <a href="docs/runbook.md">Runbook</a> &nbsp; · &nbsp;
+  <a href="docs/sources-and-terms.md">Source policies</a> &nbsp; · &nbsp;
+  <a href=".github/workflows/ci.yml">CI workflow</a>
+</p>
