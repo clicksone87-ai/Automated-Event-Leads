@@ -15,6 +15,10 @@
   <img src="https://img.shields.io/badge/PostgreSQL-16-67509B?labelColor=242031" alt="PostgreSQL 16">
 </p>
 
+![Event Leads overview with monthly event volume, top cities and lead counts](docs/images/overview.png)
+
+<p align="center"><sub>Dashboard preview with fictional events and organizers</sub></p>
+
 ## Architecture
 
 ```mermaid
