@@ -7,7 +7,10 @@ import { Filters } from "@/components/Filters";
 import { api, LEAD_STATUSES, NEEDS, pickParams, toQueryString } from "@/lib/api";
 import { formatDate, humanize, nf } from "@/lib/format";
 
-import { setDoNotContact, updateLeadStatus } from "@/app/organizers/actions";
+import { setDoNotContact } from "@/app/organizers/actions";
+import { ContactButton, LeadStatusForm } from "@/components/LeadControls";
+
+const statusOptions = LEAD_STATUSES.map((s) => ({ value: s, label: humanize(s) }));
 
 const PARAMS = [
   "q",
@@ -15,6 +18,7 @@ const PARAMS = [
   "status",
   "has_contact",
   "has_email",
+  "has_phone",
   "need",
   "sort",
   "order",
@@ -23,50 +27,80 @@ const PARAMS = [
 
 export default async function OrganizersPage({
   searchParams,
-  drafted = false,
-  phoneReady = false,
+  view = "organizers",
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
-  drafted?: boolean;
-  phoneReady?: boolean;
+  view?: "organizers" | "leads" | "drafts" | "phone-leads";
 }) {
-  const path = phoneReady ? "/phone-leads" : drafted ? "/drafts" : "/organizers";
+  const path = `/${view}`;
+  const allLeads = view === "leads";
+  const drafted = view === "drafts";
   const rawParams = await searchParams;
+  const directory = view === "organizers" && rawParams.view === "all";
+  const emailQueue = view === "organizers" && !directory;
+  const phoneQueue = view === "phone-leads";
+  const selectedId = directory && typeof rawParams.organizer_id === "string" &&
+    /^[1-9]\d{0,9}$/.test(rawParams.organizer_id) ? rawParams.organizer_id : undefined;
+  const resetHref = directory ? "/organizers?view=all" : path;
+  const title = {
+    leads: "All leads",
+    organizers: "Organizers",
+    drafts: "Drafts created",
+    "phone-leads": "Phone leads",
+  }[view];
   const params = pickParams(rawParams, PARAMS);
-  const emailQueue = !drafted && !phoneReady;
-  if (emailQueue) {
+  if (emailQueue || phoneQueue) {
+    params.status = undefined;
     params.has_contact = undefined;
-    params.has_email = "true";
-  } else if (rawParams.has_contact === undefined) params.has_contact = "true";
+    if (emailQueue) params.has_email = undefined;
+    if (phoneQueue) params.has_phone = undefined;
+  }
   params.sort ||= "score";
   params.order ||= "desc";
-  const [page, facets, allowance] = await Promise.all([
-    api.organizers({ ...params, ...(phoneReady ? { phone_ready: "true" } : { drafted: String(drafted) }), limit: "50" }),
-    api.facets(),
+  const query = { ...params };
+  if (allLeads) query.has_lead = "true";
+  else if (directory) query.organizer_id = selectedId;
+  else if (phoneQueue) query.phone_ready = "true";
+  else query.drafted = String(drafted);
+  const [page, countries, allowance] = await Promise.all([
+    api.organizers({ ...query, limit: "50" }),
+    api.organizerCountries(allLeads),
     drafted ? api.draftAllowance() : null,
   ]);
   const href = (changes: Record<string, string | undefined>) =>
-    `${path}${toQueryString({ ...params, ...changes })}`;
+    `${path}${toQueryString({ ...params, view: directory ? "all" : undefined, ...changes })}`;
   const to = Math.min(page.offset + page.limit, page.total);
 
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">{phoneReady ? "Phone leads" : drafted ? "Drafts created" : "Organizers"}</h1>
+        <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+        {view === "organizers" && (
+          <nav aria-label="Organizer views" className="my-3 flex flex-wrap gap-2 text-sm">
+            <Link href="/organizers" className="view-link" aria-current={emailQueue ? "page" : undefined}>Email queue</Link>
+            <Link href="/organizers?view=all" className="view-link" aria-current={directory && !selectedId ? "page" : undefined}>All organizers</Link>
+          </nav>
+        )}
         {drafted && <Link className="text-accent underline" href="/drafts/events">View draft events</Link>}
         {allowance && <p className="text-sm text-ink-2">
           {allowance.used} of {allowance.limit} daily Gmail draft slots used. Resets at midnight Karachi time.
         </p>}
         <p className="text-sm text-ink-2">
-          {emailQueue ? (
-            <>{nf.format(page.total)} organizers with an email and no recorded draft.{" "}
-              <Link className="text-accent underline" href="/drafts">View prepared drafts</Link>
+          {allLeads ? (
+            <>{nf.format(page.total)} leads. Includes past events, recorded drafts and leads without contact details.</>
+          ) : emailQueue ? (
+            <>{nf.format(page.total)} new organizers with email, an upcoming event and no recorded draft.{" "}
+              <Link className="text-accent underline" href="/leads">View all leads</Link>
             </>
-          ) : <>{nf.format(page.total)} organizers.</>}
+          ) : drafted ? (
+            <>{nf.format(page.total)} lead records in draft history. Includes shared inboxes and drafts already sent.</>
+          ) : selectedId ? "Organizer for the selected event" : <>{nf.format(page.total)} organizers.</>}
         </p>
       </div>
       <Filters
         action={path}
+        resetHref={resetHref}
+        preserve={{ view: directory ? "all" : undefined }}
         values={params}
         fields={[
           { name: "q", label: "Search", type: "search", placeholder: "Organizer name" },
@@ -74,15 +108,14 @@ export default async function OrganizersPage({
             name: "country",
             label: "Country",
             type: "select",
-            options: facets.countries.map((c) => ({ value: c, label: c })),
+            options: countries.map((c) => ({ value: c, label: c })),
           },
-          {
+          ...(!emailQueue && !phoneQueue ? [{
             name: "status",
             label: "Lead status",
-            type: "select",
-            options: LEAD_STATUSES.map((s) => ({ value: s, label: humanize(s) })),
-          },
-          ...(emailQueue ? [] : [{
+            type: "select" as const,
+            options: statusOptions,
+          }, {
             name: "has_contact",
             label: "Contact info",
             type: "select" as const,
@@ -90,14 +123,23 @@ export default async function OrganizersPage({
               { value: "true", label: "Has email or phone" },
               { value: "false", label: "No contact" },
             ],
-          },
-          {
+          }] : []),
+          ...(emailQueue ? [] : [{
             name: "has_email",
             label: "Email",
             type: "select" as const,
             options: [
               { value: "true", label: "Has email" },
               { value: "false", label: "No email" },
+            ],
+          }]),
+          ...(phoneQueue ? [] : [{
+            name: "has_phone",
+            label: "Phone",
+            type: "select" as const,
+            options: [
+              { value: "true", label: "Has phone" },
+              { value: "false", label: "No phone" },
             ],
           }]),
           {
@@ -138,7 +180,7 @@ export default async function OrganizersPage({
 
       <div className="overflow-hidden rounded-lg border border-line bg-surface">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[980px] text-sm">
+          <table className="organizer-table w-full min-w-[980px] text-sm">
             <thead className="border-b border-line text-left text-xs text-ink-2">
               <tr>
                 <th scope="col" className="px-3 py-2 font-medium">Organizer</th>
@@ -154,8 +196,14 @@ export default async function OrganizersPage({
             <tbody>
               {page.items.map((o) => (
                 <tr key={o.id} className="border-b border-line last:border-0 hover:bg-surface-2">
-                  <td className="max-w-[260px] px-3 py-2">
-                    <div className="truncate font-medium">{o.name}</div>
+                  <td className="max-w-[260px] px-3 py-2 [overflow-wrap:anywhere]">
+                    <div className="font-medium">{o.name}</div>
+                    {allLeads && o.lead?.notes && !o.do_not_contact && (
+                      <details className="text-xs text-ink-2">
+                        <summary className="cursor-pointer">Lead notes</summary>
+                        <p className="whitespace-pre-wrap break-words">{o.lead.notes}</p>
+                      </details>
+                    )}
                     {o.request_url ? (
                       <a
                         href={o.request_url}
@@ -184,15 +232,15 @@ export default async function OrganizersPage({
                       </div>
                     ))}
                   </td>
-                  <td className="px-3 py-2">{o.country}</td>
-                  <td className="tabular px-3 py-2 text-right">{nf.format(o.event_count)}</td>
-                  <td className="tabular whitespace-nowrap px-3 py-2">
+                  <td data-label="Country" className="px-3 py-2">{o.country}</td>
+                  <td data-label="Events" className="tabular px-3 py-2 text-right">{nf.format(o.event_count)}</td>
+                  <td data-label="Next event" className="tabular whitespace-nowrap px-3 py-2">
                     {o.next_event_date ? formatDate(o.next_event_date) : "–"}
                   </td>
-                  <td className="tabular px-3 py-2 text-right font-medium">
+                  <td data-label="Score" className="tabular px-3 py-2 text-right font-medium">
                     {o.lead ? Math.round(o.lead.score) : "–"}
                   </td>
-                  <td className="px-3 py-2">
+                  <td data-label="Needs" className="px-3 py-2">
                     <div className="flex flex-wrap gap-1">
                       {(o.lead?.needs ?? []).map((n) => (
                         <span key={n} className="rounded bg-surface-2 px-1.5 py-0.5 text-xs text-ink-2">
@@ -201,12 +249,13 @@ export default async function OrganizersPage({
                       ))}
                     </div>
                   </td>
-                  <td className="max-w-[200px] truncate px-3 py-2 text-ink-2">
+                  <td data-label="Contact" className="min-w-[178px] max-w-[220px] px-3 py-2 text-ink-2 [overflow-wrap:anywhere]">
                     {o.do_not_contact ? (
                       <span className="font-medium">Do not contact</span>
                     ) : (
                       <div className="space-y-0.5">
-                        <div>{o.emails[0] ?? (o.phones[0] ? "" : "–")}</div>
+                        {!o.emails.length && !o.phones.length && "–"}
+                        {o.emails.map((email) => <div key={email} className="select-all">{email}</div>)}
                         {o.phones.map((phone) => {
                           const number = parsePhoneNumberFromString(
                             phone.replace(/^00/, "+"),
@@ -232,41 +281,15 @@ export default async function OrganizersPage({
                     <form action={setDoNotContact}>
                       <input type="hidden" name="organizerId" value={o.id} />
                       <input type="hidden" name="value" value={String(!o.do_not_contact)} />
-                      <button
-                        type="submit"
-                        aria-label={`${o.do_not_contact ? "Allow contact with" : "Mark do not contact:"} ${o.name}`}
-                        className="text-xs text-muted hover:underline"
-                      >
-                        {o.do_not_contact ? "Allow contact" : "Mark do not contact"}
-                      </button>
+                      <ContactButton name={o.name} blocked={o.do_not_contact} />
                     </form>
                     {o.lead?.gmail_draft_id ? (
-                      <span className="ml-1 text-xs text-muted">(draft ready)</span>
+                      <span className="ml-1 text-xs text-muted">(draft recorded)</span>
                     ) : null}
                   </td>
-                  <td className="px-3 py-2">
+                  <td data-label="Lead status" className="px-3 py-2">
                     {o.lead ? (
-                      <form action={updateLeadStatus} className="flex gap-1">
-                        <input type="hidden" name="leadId" value={o.lead.id} />
-                        <select
-                          name="status"
-                          defaultValue={o.lead.status}
-                          aria-label={`Lead status for ${o.name}`}
-                          className="h-8 rounded-md border border-line bg-surface px-1 text-sm"
-                        >
-                          {LEAD_STATUSES.map((s) => (
-                            <option key={s} value={s}>
-                              {humanize(s)}
-                            </option>
-                          ))}
-                        </select>
-                        <button
-                          type="submit"
-                          className="h-8 rounded-md border border-line px-2 text-xs hover:bg-surface-2"
-                        >
-                          Save
-                        </button>
-                      </form>
+                      <LeadStatusForm id={o.lead.id} name={o.name} status={o.lead.status} options={statusOptions} />
                     ) : (
                       "–"
                     )}

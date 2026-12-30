@@ -24,6 +24,7 @@ export interface Page<T> {
 
 export interface EventItem {
   id: number;
+  created_at: string;
   source: string;
   url: string;
   title: string;
@@ -119,6 +120,8 @@ export interface Stats {
     avg_lead_score: number | null;
     last_run_at: string | null;
     last_run_status: string | null;
+    last_run_new: number | null;
+    last_run_updated: number | null;
   };
   events_by_month: MonthCount[];
   top_cities: CityCount[];
@@ -174,6 +177,8 @@ export const api = {
   facets: () => request<Facets>("/events/facets"),
   events: (q: Query = {}) => request<Page<EventItem>>(`/events${toQueryString(q)}`),
   organizers: (q: Query = {}) => request<Page<Organizer>>(`/organizers${toQueryString(q)}`),
+  organizerCountries: (leadsOnly: boolean) =>
+    request<string[]>(`/organizers/countries?has_lead=${leadsOnly}`),
   updateLead: (id: number, body: { status?: LeadStatus; notes?: string }) =>
     request<Lead>(`/leads/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
   setDoNotContact: (id: number, value: boolean) =>

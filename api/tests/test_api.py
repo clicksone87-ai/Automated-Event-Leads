@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from pipeline.db.models import DoNotContact, Event, Organizer
+from pipeline.db.models import DoNotContact, Event, Organizer, Run
 
 
 def test_health(client):
@@ -17,7 +17,27 @@ def test_moved_events_leave_inbox_but_remain_in_overview(client, session_factory
     archived = client.get("/events", params={"moved_to_drafts": True}).json()
     assert [event["id"] for event in archived["items"]] == [1]
     assert client.get("/events", params={"moved_to_drafts": False}).json()["total"] == 2
+    assert client.get("/events?upcoming_only=true").json()["total"] == 3
     assert client.get("/events/stats").json()["kpis"]["total_events"] == 4
+
+
+def test_latest_run_and_contact_filters(client, session_factory):
+    with session_factory.begin() as session:
+        session.get(Run, 1).stats = {"events_new": 0, "events_updated": 4}
+        org = session.get(Organizer, 2)
+        org.phones = ["+34912345678"]
+        org.emails = ["info@example.es"]
+    kpis = client.get("/events/stats").json()["kpis"]
+    assert (kpis["last_run_new"], kpis["last_run_updated"]) == (0, 4)
+    assert client.get("/organizers?has_phone=true").json()["total"] == 1
+    assert client.get("/organizers?has_phone=false").json()["total"] == 1
+    assert client.get("/organizers?organizer_id=2").json()["items"][0]["name"] == "Madrid Arte"
+    assert client.get("/organizers?organizer_id=2&has_phone=false").json()["total"] == 0
+    assert client.get("/organizers?drafted=false").json()["total"] == 0
+    client.patch("/leads/2", json={"status": "new"})
+    assert client.get("/organizers?drafted=false").json()["total"] == 1
+    client.patch("/leads/2", json={"status": "closed"})
+    assert client.get("/organizers?drafted=false").json()["total"] == 0
 
 
 def test_list_events_default_sort_and_nulls_last(client):
@@ -73,6 +93,22 @@ def test_organizers_list_and_detail(client):
     detail = client.get(f"/organizers/{page['items'][0]['id']}").json()
     assert len(detail["events"]) == 2 and detail["lead"]["score"] == 80
     assert detail["phones"] == []
+
+
+def test_lead_history_includes_drafts_and_leads_without_upcoming_events(client, session_factory):
+    with session_factory.begin() as session:
+        session.get(Organizer, 1).lead.gmail_draft_id = "saved-draft"
+        session.get(Event, 3).start_date = date.today() - timedelta(days=1)
+        session.add(Organizer(name="No lead", normalized_name="no lead", country="GB"))
+
+    page = client.get("/organizers", params={"has_lead": True}).json()
+    assert page["total"] == 2
+    assert [o["lead"]["id"] for o in page["items"]] == [1, 2]
+    assert page["items"][1]["next_event_date"] is None
+    assert client.get("/organizers", params={"has_lead": False}).json()["total"] == 1
+    assert client.get("/organizers", params={"drafted": False}).json()["total"] == 0
+    assert client.get("/organizers/countries").json() == ["DE", "ES", "GB"]
+    assert client.get("/organizers/countries?has_lead=true").json() == ["DE", "ES"]
 
 
 def test_patch_lead_status(client):

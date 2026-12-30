@@ -10,6 +10,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "ClicksOne | Event CRM",
+  icons: { icon: "/clicksone-emblem.png" },
   description: "Event organisers who may need posters, carousels, landing pages or websites.",
 };
 

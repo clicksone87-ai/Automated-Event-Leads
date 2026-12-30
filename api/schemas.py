@@ -134,6 +134,8 @@ class Kpis(BaseModel):
     avg_lead_score: float | None
     last_run_at: datetime | None
     last_run_status: str | None
+    last_run_new: int | None
+    last_run_updated: int | None
 
 
 class Stats(BaseModel):

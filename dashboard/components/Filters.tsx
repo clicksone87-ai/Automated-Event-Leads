@@ -19,14 +19,18 @@ export function Filters({
   fields,
   values,
   preserve = {},
+  resetHref = action,
 }: {
   action: string;
   fields: FilterField[];
   values: Query;
   preserve?: Query;
+  resetHref?: string;
 }) {
   return (
     <form
+      // Remount uncontrolled fields when Reset or browser navigation changes the query.
+      key={JSON.stringify(values)}
       action={action}
       method="get"
       className="flex flex-wrap items-end gap-3 rounded-lg border border-line bg-surface p-3"
@@ -49,6 +53,7 @@ export function Filters({
           ) : (
             <input
               type={field.type}
+              maxLength={field.type === "search" ? 200 : undefined}
               name={field.name}
               defaultValue={values[field.name] ?? ""}
               placeholder={field.type === "search" ? field.placeholder : undefined}
@@ -65,7 +70,7 @@ export function Filters({
           Apply
         </button>
         <Link
-          href={action}
+          href={resetHref}
           className="flex h-9 items-center rounded-md px-3 text-sm text-ink-2 hover:bg-surface-2"
         >
           Reset

@@ -10,6 +10,7 @@ from collections.abc import Iterable
 
 from pipeline.collectors.apify import ApifyFacebookCollector, ApifyInstagramCollector
 from pipeline.collectors.base import Collector, CollectorError, HttpFetcher, RawEvent
+from pipeline.collectors.city_events import HelsinkiEvents, ParisEvents
 from pipeline.collectors.eventbrite import EventbriteCollector
 from pipeline.collectors.luma import LumaCollector
 from pipeline.collectors.mock import MockCollector
@@ -25,6 +26,8 @@ REGISTRY: dict[str, type[Collector]] = {
     cls.name: cls
     for cls in (
         MockCollector,
+        ParisEvents,
+        HelsinkiEvents,
         SerpApiGoogleCollector,
         SerpApiWebCollector,
         WebSearchCollector,

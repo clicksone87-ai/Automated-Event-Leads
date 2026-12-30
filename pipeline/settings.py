@@ -86,6 +86,7 @@ class Settings:
     gmail_auth_mode: str
     gmail_app_password: str
     draft_dry_run: bool
+    draft_without_event: bool
     draft_min_score: float
     max_drafts_per_run: int
     daily_draft_limit: int
@@ -170,6 +171,7 @@ def get_settings() -> Settings:
         gmail_auth_mode=_str("GMAIL_AUTH_MODE", "oauth").lower(),
         gmail_app_password=_str("GMAIL_APP_PASSWORD"),
         draft_dry_run=_str("DRAFT_DRY_RUN").lower() in {"true", "yes", "1"},
+        draft_without_event=_str("DRAFT_WITHOUT_EVENT").lower() in {"true", "yes", "1"},
         draft_min_score=_float("DRAFT_MIN_SCORE", 60.0),
         max_drafts_per_run=_int("MAX_DRAFTS_PER_RUN", 25),
         daily_draft_limit=min(500, max(0, _int("DAILY_DRAFT_LIMIT", 500))),

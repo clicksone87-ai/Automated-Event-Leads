@@ -125,9 +125,7 @@ def test_no_drafts_for_germany_and_austria(settings, session_factory, today):
         assert drafter.to == ["a@x.es"]
 
 
-def test_events_that_have_started_before_today_are_skipped(
-    settings, session_factory, today
-):
+def test_events_that_have_started_before_today_are_skipped(settings, session_factory, today):
     with session_factory() as session:
         past = seed(session, "past", "ES", "past@example.test")
         ongoing = seed(session, "ongoing", "ES", "ongoing@example.test")

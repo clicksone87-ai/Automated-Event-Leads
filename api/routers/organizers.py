@@ -97,12 +97,15 @@ def _organizer_out(
 @router.get("", response_model=OrganizerPage)
 def list_organizers(
     session: SessionDep,
+    organizer_id: Annotated[int | None, Query(gt=0)] = None,
     q: Annotated[str | None, Query(max_length=200)] = None,
     country: str | None = None,
     status: LeadStatus | None = None,
     min_score: float | None = None,
     has_email: bool | None = None,
+    has_phone: bool | None = None,
     has_contact: bool | None = None,
+    has_lead: bool | None = None,
     drafted: bool | None = None,
     phone_ready: bool = False,
     need: Annotated[str | None, Query(max_length=30)] = None,
@@ -129,7 +132,9 @@ def list_organizers(
             .correlate(Organizer)
             .scalar_subquery()
         )
-        stmt = stmt.add_columns(Event).join(Event, Event.id == selected_event, isouter=drafted is True and not phone_ready)
+        stmt = stmt.add_columns(Event).join(
+            Event, Event.id == selected_event, isouter=drafted is True and not phone_ready
+        )
         if drafted is not None:
             stmt = stmt.where(Lead.id.is_not(None), Lead.gmail_draft_id.is_not(None) == drafted)
         if phone_ready:
@@ -138,13 +143,17 @@ def list_organizers(
                 cast(Organizer.phones, String) != "[]",
             )
         elif drafted is False:
-            stmt = stmt.where(cast(Organizer.emails, String) != "[]")
+            stmt = stmt.where(Lead.status == LeadStatus.NEW, cast(Organizer.emails, String) != "[]")
+    if organizer_id is not None:
+        stmt = stmt.where(Organizer.id == organizer_id)
     if q:
         stmt = stmt.where(Organizer.name.ilike(f"%{q}%"))
     if country:
         stmt = stmt.where(Organizer.country == country.upper())
     if status:
         stmt = stmt.where(Lead.status == status)
+    if has_lead is not None:
+        stmt = stmt.where(Lead.id.is_not(None) if has_lead else Lead.id.is_(None))
     if min_score is not None:
         stmt = stmt.where(Lead.score >= min_score)
     if has_email is not None:
@@ -152,6 +161,9 @@ def list_organizers(
         # TODO: use jsonb_array_length once the column is JSONB.
         emails_text = func.coalesce(cast(Organizer.emails, String), "[]")
         stmt = stmt.where((emails_text != "[]") if has_email else (emails_text == "[]"))
+    if has_phone is not None:
+        phones_text = func.coalesce(cast(Organizer.phones, String), "[]")
+        stmt = stmt.where((phones_text != "[]") if has_phone else (phones_text == "[]"))
     if has_contact is not None:
         emails_text = func.coalesce(cast(Organizer.emails, String), "[]")
         phones_text = func.coalesce(cast(Organizer.phones, String), "[]")
@@ -195,6 +207,15 @@ def list_organizers(
         total = len(items)
         items = items[offset : offset + limit]
     return OrganizerPage(items=items, total=total, limit=limit, offset=offset)
+
+
+@router.get("/countries")
+def organizer_countries(session: SessionDep, has_lead: bool = False) -> list[str]:
+    """Include countries from historical organizers with no associated event."""
+    stmt = select(Organizer.country).where(Organizer.country != "")
+    if has_lead:
+        stmt = stmt.join(Lead, Lead.organizer_id == Organizer.id)
+    return list(session.scalars(stmt.distinct().order_by(Organizer.country)))
 
 
 @router.patch("/{organizer_id}", response_model=OrganizerDetail)

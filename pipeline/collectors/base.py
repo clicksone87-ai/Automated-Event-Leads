@@ -24,6 +24,7 @@ import random
 import time
 from abc import ABC, abstractmethod
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
@@ -177,19 +178,24 @@ class HttpFetcher:
                     and response.status_code == 400
                     and "not enough credits" in response.text.lower()
                 )
-                if self.budget and provider and (depleted or response.status_code in {401, 402, 403, 429}):
+                if (
+                    self.budget
+                    and provider
+                    and (depleted or response.status_code in {401, 402, 403, 429})
+                ):
                     delay = 900 if response.status_code == 429 else 86400
                     retry = response.headers.get("Retry-After", "")
-                    try:
-                        delay = int(retry) if retry.isdigit() else (
-                            parsedate_to_datetime(retry) - datetime.now(UTC)
-                        ).total_seconds()
-                    except (TypeError, ValueError, OverflowError):
-                        pass
+                    with suppress(TypeError, ValueError, OverflowError):
+                        delay = (
+                            int(retry)
+                            if retry.isdigit()
+                            else (parsedate_to_datetime(retry) - datetime.now(UTC)).total_seconds()
+                        )
                     self.budget.defer(provider, max(1, delay))
                     if response.status_code in {401, 403}:
                         raise CollectorError(
-                            f"{provider}: HTTP {response.status_code}", status_code=response.status_code
+                            f"{provider}: HTTP {response.status_code}",
+                            status_code=response.status_code,
                         )
                     raise BudgetExceeded(f"{provider}: paused after HTTP {response.status_code}")
                 if response.status_code not in RETRYABLE_STATUS:

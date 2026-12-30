@@ -21,23 +21,26 @@ import imaplib
 import logging
 import re
 import ssl
+from collections import Counter
 from datetime import date
 from email.message import EmailMessage
-from email.policy import SMTP
-from email.utils import formataddr, make_msgid, parseaddr
+from email.parser import BytesHeaderParser
+from email.policy import SMTP, default
+from email.utils import formataddr, getaddresses, make_msgid, parseaddr
 from pathlib import Path
 from string import Template
 from typing import NamedTuple
 
 import httpx
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy import select, text
+from sqlalchemy.orm import Session, selectinload
 
-from pipeline.db.models import Lead, LeadStatus, Organizer
+from pipeline.db.models import DraftReservation, Lead, LeadStatus, Organizer
 from pipeline.google_oauth import GoogleOAuth
 from pipeline.outreach.do_not_contact import Blocklist
 from pipeline.outreach.draft_limit import reserve_draft, used_today
 from pipeline.outreach.eligibility import needs_consent, outreach_event
+from pipeline.privacy import EMAIL
 from pipeline.settings import Settings
 
 log = logging.getLogger(__name__)
@@ -271,6 +274,8 @@ class ImapDrafter:
         try:
             self.client.login(self.settings.gmail_sender, self.settings.gmail_app_password)
             status, rows = self.client.list()
+            self.sent_folder = None
+            self.folder = None
             if status == "OK":
                 for row in rows:
                     if not isinstance(row, bytes):
@@ -278,7 +283,10 @@ class ImapDrafter:
                     match = re.fullmatch(rb'\(([^)]*)\) (?:NIL|"[^"]*") (.+)', row)
                     if match and b"\\drafts" in match[1].lower().split():
                         self.folder = match[2]
-                        return self
+                    if match and b"\\sent" in match[1].lower().split():
+                        self.sent_folder = match[2]
+            if self.folder:
+                return self
             raise RuntimeError("Gmail did not advertise a Drafts folder")
         except Exception:
             self.client.logout()
@@ -286,6 +294,47 @@ class ImapDrafter:
 
     def __exit__(self, *exc: object) -> None:
         self.client.logout()
+
+    def recipient_history(self, addresses: set[str]) -> tuple[dict[str, str], set[str]]:
+        """Check only candidate recipients, including mail missing from an older DB backup."""
+        drafts: dict[str, str] = {}
+        sent: set[str] = set()
+        if not addresses:
+            return drafts, sent
+        if not self.sent_folder:
+            raise RuntimeError("Cannot check Gmail Sent folder for duplicates")
+        targets = sorted(addresses)
+        if any(not a.isascii() or not EMAIL.fullmatch(a) for a in targets):
+            raise ValueError("Invalid address in Gmail lookup")
+        for folder in (self.folder, self.sent_folder):
+            if self.client.select(folder, readonly=True)[0] != "OK":
+                raise RuntimeError("Cannot open Gmail folder for duplicate check")
+            for i in range(0, len(targets), 12):
+                group = targets[i : i + 12]
+                query = "OR " * (len(group) - 1) + " ".join(f'TO "{a}"' for a in group)
+                status, data = self.client.uid("SEARCH", None, query)
+                if status != "OK" or not data or data[0] is None:
+                    raise RuntimeError("Gmail recipient search failed")
+                uids = data[0].split()
+                for offset in range(0, len(uids), 100):
+                    batch = uids[offset : offset + 100]
+                    status, headers = self.client.uid(
+                        "FETCH", b",".join(batch), "(BODY.PEEK[HEADER.FIELDS (TO MESSAGE-ID)])"
+                    )
+                    records = [entry for entry in headers if isinstance(entry, tuple)]
+                    if status != "OK" or len(records) != len(batch):
+                        raise RuntimeError("Incomplete Gmail recipient check")
+                    for _, raw in records:
+                        message = BytesHeaderParser(policy=default).parsebytes(raw)
+                        for _, address in getaddresses(message.get_all("To", [])):
+                            addr = address.strip().lower()
+                            if addr not in addresses:
+                                continue
+                            if folder == self.sent_folder:
+                                sent.add(addr)
+                            else:
+                                drafts[addr] = str(message.get("Message-ID", "")).strip()
+        return drafts, sent
 
     def create_draft(self, *, to: str, subject: str, body: str, labels: list[str]) -> Draft:
         message = _draft_message(self.settings, to, subject, body)
@@ -401,10 +450,89 @@ def mark_replies(session: Session, drafter: GmailDrafter) -> int:
     return found
 
 
+def primary_recipient(org: Organizer, sender: str) -> str | None:
+    """One valid, non-automated contact per organizer. Never pass a list to To."""
+    for value in org.emails or []:
+        address = value.strip().lower()
+        if (
+            not address.isascii()
+            or not EMAIL.fullmatch(address)
+            or address == sender.strip().lower()
+        ):
+            continue
+        local, domain = address.split("@")
+        if local.startswith(".") or local.endswith(".") or ".." in address:
+            continue
+        if any(
+            not label or label.startswith("-") or label.endswith("-") for label in domain.split(".")
+        ):
+            continue
+        if re.fullmatch(
+            r"(?:no[._-]?reply|do[._-]?not[._-]?reply|mailer-daemon|postmaster)", local
+        ):
+            continue
+        return address
+    return None
+
+
+def render_introduction(name: str, sender: str, country: str = "") -> tuple[str, str]:
+    """Avoid referring to an unverified event, date or location."""
+    name = " ".join(name.split()).strip(" -")
+    if country in {"ES", "CL", "CO", "PY", "BO", "MX", "EC", "AR", "PE", "UY", "VE"}:
+        return (
+            f"Diseño para los eventos de {name}" if name else "Diseño para próximos eventos",
+            (f"Hola, equipo de {name}:\n\n" if name else "Hola:\n\n")
+            + "¿Están preparando algún evento para el que necesiten un cartel, piezas para redes "
+            "sociales o una página de registro? Podemos adaptar la misma identidad visual a "
+            "todos esos formatos.\n\n"
+            "Si les interesa, puedo compartir dos ideas para su próximo evento.\n\n"
+            f"Un saludo,\n{sender}\n\n"
+            "Si prefieren que no les escribamos más, respondan con la palabra «baja».",
+        )
+    if country == "IT":
+        return (
+            f"Grafica per gli eventi di {name}" if name else "Grafica per i prossimi eventi",
+            (f"Buongiorno al team di {name},\n\n" if name else "Buongiorno,\n\n")
+            + "State preparando un evento per cui servono una locandina, grafiche social o una "
+            "pagina di registrazione? Possiamo curare la stessa identità visiva "
+            "su tutti i canali.\n\n"
+            "Se vi interessa, posso proporvi due idee per il prossimo evento.\n\n"
+            f"Un saluto,\n{sender}\n\n"
+            "Se preferite non ricevere altri messaggi, rispondete con «cancellami».",
+        )
+    return (
+        f"Event design support for {name}" if name else "Design support for upcoming events",
+        (f"Hi {name} team,\n\n" if name else "Hi team,\n\n")
+        + "Do you have an upcoming event that needs a poster, social graphics "
+        "or a registration page? "
+        "We help event teams keep the same look across print, social media and the web.\n\n"
+        "If you have a brief in mind, I can share two design ideas for your team to review.\n\n"
+        f"Best,\n{sender}\n\n"
+        "If you prefer no further messages, please reply with “unsubscribe”.",
+    )
+
+
 def create_drafts_for_leads(
     session: Session, drafter: GmailDrafter | ImapDrafter, settings: Settings, *, today: date
 ) -> int:
     """Draft one email per eligible lead: status=new, no draft yet, score >= threshold, email."""
+    if settings.max_drafts_per_run <= 0 or settings.daily_draft_limit <= 0:
+        return 0
+    bind = session.get_bind()
+    if isinstance(drafter, ImapDrafter) and bind.dialect.name == "postgresql":
+        # Keep the lock across the per-lead commits using a separate transaction.
+        # PostgreSQL releases it automatically on exit or a worker crash.
+        with Session(bind) as guard:
+            if not guard.scalar(text("SELECT pg_try_advisory_xact_lock(173502, 1)")):
+                log.info("Another worker is checking Gmail")
+                return 0
+            return _process_queue(session, drafter, settings, today)
+    return _process_queue(session, drafter, settings, today)
+
+
+def _process_queue(
+    session: Session, drafter: GmailDrafter | ImapDrafter, settings: Settings, today: date
+) -> int:
     stmt = (
         select(Lead)
         .join(Lead.organizer)
@@ -413,42 +541,94 @@ def create_drafts_for_leads(
             Lead.gmail_draft_id.is_(None),
             Lead.score >= settings.draft_min_score,
         )
-        .order_by(Lead.score.desc())
+        .options(selectinload(Lead.organizer).selectinload(Organizer.events))
+        .order_by(Lead.score.desc(), Lead.id)
     )
     blocklist = Blocklist.load(session)
     created = 0
+    pending = []
     for lead in session.scalars(stmt):
-        if created >= settings.max_drafts_per_run:
-            break
         organizer: Organizer = lead.organizer
-        if not organizer.emails or not organizer.events or needs_consent(organizer):
+        if not organizer.emails or needs_consent(organizer):
             continue
         if blocklist.blocks(organizer):
             continue
         event = outreach_event(organizer.events, today)
-        if event is None:
+        if event is None and (organizer.events or not settings.draft_without_event):
             continue
-        subject, body = render_email(
-            event.lang,
-            organizer_name=organizer.name,
-            event_title=event.title,
-            city=event.city,
-            start_date=event.start_date,
-            needs=list(lead.needs or [])[:2],
-            sender_name=settings.gmail_sender_name or settings.gmail_sender,
+        if address := primary_recipient(organizer, settings.gmail_sender):
+            pending.append((lead, event, address))
+
+    existing: dict[str, str] = {}
+    sent: set[str] = set()
+    if isinstance(drafter, ImapDrafter):
+        day, used = used_today(session)
+        if used >= settings.daily_draft_limit:
+            # Even when all slots are taken, an interrupted last write needs reconciliation.
+            reserved = set(
+                session.scalars(select(DraftReservation.lead_id).where(DraftReservation.day == day))
+            )
+            pending = [row for row in pending if row[0].id in reserved]
+        existing, sent = drafter.recipient_history({address for _, _, address in pending})
+        log.info(
+            "Checked %d leads against Gmail: %d draft and %d sent recipients",
+            len(pending),
+            len(existing),
+            len(sent),
         )
-        if not reserve_draft(session, lead.id, settings.daily_draft_limit):
-            if used_today(session)[1] >= settings.daily_draft_limit:
+    recipient_counts = Counter(address for _, _, address in pending)
+    seen = set(sent)
+    for lead, event, address in pending:
+        if address in seen:
+            continue
+        seen.add(address)
+        organizer = lead.organizer
+        if address in existing:
+            mid = existing[address]
+            if mid.endswith("@event-leads.local>") and len(mid) <= 100:
+                lead.gmail_draft_id = mid
+                if event is not None and session.get(DraftReservation, lead.id) is not None:
+                    event.moved_to_drafts_on = event.moved_to_drafts_on or today
+                session.commit()
+            continue
+        if created >= settings.max_drafts_per_run:
+            break
+        sender = settings.gmail_sender_name or settings.gmail_sender
+        if event is None:
+            name = organizer.name if recipient_counts[address] == 1 else ""
+            subject, body = render_introduction(name, sender, organizer.country)
+            labels = [f"{LABEL_ROOT}/stage/new"]
+        else:
+            subject, body = render_email(
+                event.lang,
+                organizer_name=organizer.name,
+                event_title=event.title,
+                city=event.city,
+                start_date=event.start_date,
+                needs=list(lead.needs or [])[:2],
+                sender_name=sender,
+            )
+            labels = draft_labels(event.region, event.keyword)
+        if not reserve_draft(
+            session,
+            lead.id,
+            settings.daily_draft_limit,
+            verified_absent=isinstance(drafter, ImapDrafter),
+        ):
+            if not isinstance(drafter, ImapDrafter) and (
+                used_today(session)[1] >= settings.daily_draft_limit
+            ):
                 break
             continue
         draft = drafter.create_draft(
-            to=organizer.emails[0],
-            subject=subject,
+            to=address,
+            subject=" ".join(subject.splitlines()),
             body=body,
-            labels=draft_labels(event.region, event.keyword),
+            labels=labels,
         )
         lead.gmail_draft_id, lead.gmail_thread_id = draft
-        event.moved_to_drafts_on = today
+        if event is not None:
+            event.moved_to_drafts_on = today
         session.commit()  # persist each draft id immediately: no duplicate drafts on crash
         created += 1
         log.info("draft created for lead %s (%s)", lead.id, organizer.name)

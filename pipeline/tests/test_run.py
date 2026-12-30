@@ -71,7 +71,9 @@ def test_mock_run_end_to_end_and_idempotent(settings, session_factory, today):
         assert s.scalar(select(func.count(Organizer.id))) >= s.scalar(select(func.count(Lead.id)))
         for lead in s.scalars(select(Lead)):
             assert lead.organizer.emails
-            assert any((e.end_date or e.start_date or today) >= today for e in lead.organizer.events)
+            assert any(
+                (e.end_date or e.start_date or today) >= today for e in lead.organizer.events
+            )
         assert s.scalar(select(Run.status)) == RunStatus.SUCCESS
         assert (
             s.scalar(select(func.count(Event.id)).where(Event.start_date < date(2018, 1, 1))) == 0

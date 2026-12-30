@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 const NAV = [
   { href: "/", label: "Overview" },
+  { href: "/leads", label: "All leads" },
   { href: "/events", label: "Events" },
   { href: "/organizers", label: "Organizers" },
   { href: "/drafts", label: "Drafts created" },
@@ -14,7 +15,7 @@ const NAV = [
 export function WorkspaceNav() {
   const path = usePathname();
   return (
-    <nav className="flex gap-1 text-sm" aria-label="Main">
+    <nav className="flex flex-wrap gap-1 text-sm" aria-label="Main">
               {NAV.map((item) => (
                 <Link
                   key={item.href}

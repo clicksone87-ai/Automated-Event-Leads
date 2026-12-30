@@ -10,3 +10,5 @@
 .env.*
 docs
 backups
+/exports
+output/playwright

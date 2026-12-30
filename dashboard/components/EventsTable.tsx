@@ -4,7 +4,7 @@
 import Link from "next/link";
 
 import { toQueryString, type EventItem, type Page, type Query } from "@/lib/api";
-import { formatDate, humanize, nf } from "@/lib/format";
+import { formatDate, formatDateTime, humanize, nf } from "@/lib/format";
 
 const COLUMNS: { key: string; label: string; sortable: boolean; numeric?: boolean }[] = [
   { key: "start_date", label: "Date", sortable: true },
@@ -68,15 +68,25 @@ export function EventsTable({ page, params, path }: { page: Page<EventItem>; par
                     formatDate(e.start_date)
                   )}
                 </td>
-                <td className="max-w-[320px] truncate px-3 py-2">
+                <td className="max-w-[320px] px-3 py-2 [overflow-wrap:anywhere]">
                   <a href={e.url} target="_blank" rel="noreferrer" className="hover:underline">
                     {e.title}
                   </a>
+                  {params.view === "latest" && (
+                    <div className="mt-1 text-xs text-muted">Added {formatDateTime(e.created_at)}</div>
+                  )}
                 </td>
                 <td className="px-3 py-2">{e.city ?? "–"}</td>
                 <td className="px-3 py-2">{e.country}</td>
                 <td className="px-3 py-2 text-ink-2">{e.keyword}</td>
-                <td className="max-w-[220px] truncate px-3 py-2">{e.organizer_name ?? "–"}</td>
+                <td className="max-w-[220px] px-3 py-2 [overflow-wrap:anywhere]">
+                  {e.organizer_id ? (
+                    <Link href={`/organizers?view=all&organizer_id=${e.organizer_id}`}
+                      className="text-accent hover:underline">
+                      {e.organizer_name || "View contact"}
+                    </Link>
+                  ) : "–"}
+                </td>
                 <td className="px-3 py-2 text-ink-2">
                   {e.lead_status ? humanize(e.lead_status) : "–"}
                 </td>

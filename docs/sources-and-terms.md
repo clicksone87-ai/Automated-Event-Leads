@@ -18,6 +18,8 @@
 | Source | Access method | Terms risk | Status | Conditions and notes |
 | --- | --- | --- | --- | --- |
 | **Mock** (`mock`) | Generated locally | None | ✅ Approved | Local development and CI only. |
+| **Paris Data** (`paris_events`) | [Ville de Paris event API](https://opendata.paris.fr/explore/assets/que-faire-a-paris-/) | Low | ⚠️ Conditional | Keep event facts, source, published organization contact and attribution. [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) applies to this dataset. Review before public redistribution. |
+| **Helsinki** (`helsinki_events`) | [City of Helsinki Linked Events API](https://api.hel.fi/linkedevents/v1/) | Low | ⚠️ Conditional | Keep CC BY 4.0 attribution and event facts. Only use published provider contacts. No images. |
 | **SerpAPI, Google Events** (`serpapi_google`) | Paid API (`engine=google_events`) | Low | ✅ Approved | Covered by SerpAPI's terms and plan quotas. We store event facts and links, not Google's page content. Each query uses one credit, so control cost with `--max-queries` and the keyword lists. |
 | **SerpAPI, Google web results** (`serpapi_web`) | Official API; result pages fetched by the organiser enricher | Low | ⚠️ Conditional | One credit per query. Social, ticketing and listing sites are dropped. Page fetches respect robots.txt. The site owner is assumed to be the organiser when the page names none, so review before contacting. |
 | **Web search** (`web_search`) | Serper, then SerpAPI (official APIs) | Low | ⚠️ Conditional | Same rules as `serpapi_web`. Brave can be added to `SEARCH_PROVIDERS`, but its site says storing results needs a custom plan, and we store results. |

@@ -113,6 +113,37 @@ warning is logged.
 Markets and search terms are set in `pipeline/config/countries.yaml` and
 `pipeline/config/keywords.yaml`.
 
+### City events and Gmail drafts
+
+The continuous scheduler accepts `CITY_EVENT_COLLECTORS=paris_events,helsinki_events`.
+It reads the public feeds once per UTC day even when search credits are exhausted. The
+city job stores upcoming events and published business contacts in Postgres and runs the
+Gmail draft queue directly. It skips Sheets, alerts and website crawling. Paris Data
+provides the [Paris listings](https://opendata.paris.fr/explore/assets/que-faire-a-paris-/)
+under ODbL. [Helsinki Linked Events](https://api.hel.fi/linkedevents/v1/) provides the
+Helsinki listings under CC BY 4.0. The collectors do not download images.
+Paris listings can supply a published French office line alongside an organization
+and its email. The importer skips mobile, premium and ambiguous numbers. A shared
+inbox alone cannot add another host's number to an existing organizer.
+
+For the IMAP workflow, set `GMAIL_AUTH_MODE=imap`, `GMAIL_SENDER`, `GMAIL_APP_PASSWORD`
+and `GMAIL_SENDER_NAME`. Set `DRAFT_MIN_SCORE=0` to include all scores and
+`DRAFT_WITHOUT_EVENT=true` to prepare a general introduction for leads without linked
+events. The latter option does not reopen past events. The IMAP queue checks the
+recipient against Drafts and Sent before appending any new message. It skips blocked
+contacts, consent-restricted markets, non-new leads and duplicate inboxes.
+Use `DRAFT_DRY_RUN=true` on the scheduler service to pause Gmail access. Check the
+effective Compose override when changing settings. Drafts are reviewed and sent manually.
+
+With `CONTINUOUS_SEARCH=true` and IMAP enabled, the scheduler checks for eligible
+leads at startup and five minutes after each check. The worker runs independently
+of collection and search credits. If Gmail times out, the next check reads both
+Drafts and Sent before retrying an interrupted write. It reuses the same day's
+reservation and respects the daily cap, which resets at midnight in Karachi.
+Postgres coordinates concurrent checks. To see results, run
+`docker compose --profile auto logs --tail 50 scheduler`. The computer must be
+awake with Docker, Postgres and network access available.
+
 ## Guard rails
 
 - **No automatic sending.** `pipeline/outreach/gmail_drafts.py` has no send code path, and a test enforces this.

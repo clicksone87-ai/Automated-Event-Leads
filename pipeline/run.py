@@ -40,6 +40,7 @@ from pipeline.cleaner.normalize import CleanEvent, normalize_events
 from pipeline.collectors import build_collectors
 from pipeline.collectors.apify import ApifyFacebookCollector
 from pipeline.collectors.base import Collector, CollectorError, HttpFetcher, RawEvent
+from pipeline.collectors.city_events import CityEvents
 from pipeline.config import active_countries, load_countries, load_keywords
 from pipeline.db.models import Lead, LeadStatus, Organizer, Run, RunStatus
 from pipeline.db.repository import upsert_event, upsert_lead, upsert_organizer
@@ -190,10 +191,15 @@ def collect(
         queries = all_queries
         if caps and collector.name in caps:
             queries = daily_slice(all_queries, caps[collector.name], today or date.today())
+        if isinstance(collector, CityEvents):
+            queries = [q for q in all_queries if q.country == collector.country][:1]
         for q in queries:
             stats.attempts += 1
             try:
-                items = collector.fetch(q.country, q.keyword, q.lang)
+                if isinstance(collector, CityEvents):
+                    items = collector.for_day(today or date.today())
+                else:
+                    items = collector.fetch(q.country, q.keyword, q.lang)
             except BudgetExceeded as exc:
                 stats.attempts -= 1
                 stats.budget_stops += 1
@@ -214,8 +220,30 @@ def collect(
 def persist(session: Session, events: list[CleanEvent], run_id: int, stats: RunStats) -> set[int]:
     """Upsert organizers + events. Returns ids of organizers touched in this run."""
     touched: set[int] = set()
+    # City listings often vary the host name by co-sponsor. Match an exact shared
+    # business inbox within the market before creating another organizer.
+    inboxes = {}
+    city_sources = {"paris_events", "helsinki_events"}
+    if any(e.source in city_sources for e in events):
+        for org in session.scalars(select(Organizer).order_by(Organizer.id)):
+            for address in org.emails or []:
+                inboxes.setdefault((org.country, address.strip().lower()), org)
     for event in events:
-        org = upsert_organizer(session, event)
+        key = (event.country, event.organizer_email)
+        org = inboxes.get(key) if event.source in city_sources else None
+        # A recurring city listing may publish its office number after the first import.
+        # A shared inbox alone does not establish that a co-host uses the same phone.
+        if (
+            org is not None
+            and event.organizer_phone
+            and event.organizer_name == org.name
+            and event.organizer_phone not in (org.phones or [])
+        ):
+            org.phones = [*(org.phones or []), event.organizer_phone]
+        if org is None:
+            org = upsert_organizer(session, event)
+            if org and event.organizer_email and event.source in city_sources:
+                inboxes[key] = org
         if org is not None:
             touched.add(org.id)
         _, created = upsert_event(
@@ -271,6 +299,8 @@ def find_contacts(
 
 
 def _is_eligible_lead(org: Organizer, today: date) -> bool:
+    if org.emails and not org.events:
+        return True
     return bool(org.emails or org.phones) and (
         bool(org.requests) or outreach_event(org.events, today) is not None
     )
@@ -432,7 +462,7 @@ def run_pipeline(
 
             if not offline:
                 qualified = [e for e in events if e.start_date and e.start_date >= today]
-                stats.rejected['past_or_unconfirmed'] += len(events) - len(qualified)
+                stats.rejected["past_or_unconfirmed"] += len(events) - len(qualified)
                 events = qualified
             organizer_ids = persist(session, events, run.id, stats)
             session.commit()

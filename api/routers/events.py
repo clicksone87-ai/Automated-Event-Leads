@@ -102,13 +102,14 @@ def list_events(
     session: SessionDep,
     f: FiltersDep,
     moved_to_drafts: bool | None = None,
+    upcoming_only: bool = False,
     sort: SortKey = "start_date",
     order: Literal["asc", "desc"] = "asc",
     limit: Annotated[int, Query(ge=1, le=500)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> EventPage:
     base = _filtered(_select(Event, Organizer.name, Lead.status, Lead.score), f)
-    if moved_to_drafts is False:
+    if moved_to_drafts is False or upcoming_only:
         base = base.where(Event.start_date >= date.today())
     if moved_to_drafts is not None:
         base = base.where(Event.moved_to_drafts_on.is_not(None) == moved_to_drafts)
@@ -168,6 +169,8 @@ def event_stats(session: SessionDep, f: FiltersDep) -> Stats:
             avg_lead_score=round(avg_score, 1) if avg_score is not None else None,
             last_run_at=last_run.started_at if last_run else None,
             last_run_status=last_run.status.value if last_run else None,
+            last_run_new=last_run.stats.get("events_new") if last_run else None,
+            last_run_updated=last_run.stats.get("events_updated") if last_run else None,
         ),
         events_by_month=[MonthCount(month=m, count=c) for m, c in sorted(months.items())],
         top_cities=[CityCount(city=c, country=k, count=n) for c, k, n in city_rows],

@@ -11,8 +11,19 @@ npm run lint && npm run typecheck && npm run build
 | Route | What it shows |
 | --- | --- |
 | `/` | KPI tiles, events by month, top cities. Each chart can be shown as a table. |
-| `/events` | Events table you can filter (region, country, keyword, date range, lead status, search), sort and page through |
-| `/organizers` | Organizers ranked by lead score, with their needs and contact details. The lead status can be changed inline (a server action calls `PATCH /leads/{id}`). |
+| `/events` | Upcoming inbox. Click an organizer name to see its contact record. |
+| `/events?view=latest` | All saved events, newest imports first, with dates added. |
+| `/events?view=upcoming` | Upcoming events including draft history. |
+| `/leads` | All leads, including email, phone and status filters. |
+| `/organizers` | Email queue for upcoming events. |
+| `/organizers?view=all` | Full directory, including organizers without a lead. |
+| `/phone-leads` | Phone queue with a message preview and WhatsApp links. |
+| `/drafts` | Lead history and daily allowance. A shared inbox may cover multiple leads and a previously created draft may already be sent. |
+| `/drafts/events` | Events used in recorded drafts. |
+
+Run `node --test tests/local-access.mjs` against a local installation with login disabled.
+Set `DASHBOARD_TEST_URL` and `API_TEST_URL` to the matching services to compare page totals
+and verify that each saved lead appears once. The checks use only GET requests.
 
 ## How it talks to the API
 

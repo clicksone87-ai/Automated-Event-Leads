@@ -85,16 +85,20 @@ class ApiBudget:
 
     @staticmethod
     def _paused(session: Session, provider: str) -> bool:
-        return session.scalar(select(ApiUsage.day).where(
-            ApiUsage.provider == provider, ApiUsage.retry_at > datetime.now(UTC)
-        ).limit(1)) is not None
+        return (
+            session.scalar(
+                select(ApiUsage.day)
+                .where(ApiUsage.provider == provider, ApiUsage.retry_at > datetime.now(UTC))
+                .limit(1)
+            )
+            is not None
+        )
 
     def remaining(self, provider: str) -> int:
         """Calls still allowed today."""
         limit = self.limits[provider]
         today = self._today()
         with self.session_factory() as session:
-
             if self._paused(session, provider):
                 return 0
 

@@ -7,5 +7,5 @@ export default function DraftsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  return <OrganizerList searchParams={searchParams} drafted />;
+  return <OrganizerList searchParams={searchParams} view="drafts" />;
 }
