@@ -332,6 +332,7 @@ These examples use `GET`. Combine query parameters with `&`. The [event router](
 | `/events?q=festival` | Case-insensitive title search, up to 200 characters. |
 | `/events?region=Europe` | Listings in a specific region. |
 | `/events?country=FR` | Events in France. |
+| `/events?keyword=conference` | Matches the stored discovery keyword. |
 
 </details>
 
