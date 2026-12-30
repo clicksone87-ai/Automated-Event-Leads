@@ -120,6 +120,7 @@ Choose a status and press **Save**. The dashboard lets you correct a status late
 | Control | Effect |
 | --- | --- |
 | `new` | The lead can qualify for a draft. Creating a draft leaves the lead in this state. |
+| `contacted` | Use after sending. The first transition records the contact time. |
 
 </details>
 
