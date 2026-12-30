@@ -188,6 +188,24 @@ Both sources require a start date at least 14 days away, a named organization an
 
 </details>
 
+<details>
+<summary><strong>Run the scheduler in Docker</strong></summary>
+
+Add these settings to the private `.env` file. Leave provider keys blank to try the public feeds alone.
+
+```dotenv
+CONTINUOUS_SEARCH=true
+CITY_EVENT_COLLECTORS=paris_events,helsinki_events
+DRAFT_DRY_RUN=true
+```
+
+```sh
+docker compose --profile auto up -d --build scheduler
+docker compose --profile auto logs --tail 50 scheduler
+```
+
+</details>
+
 ## Local development (without Docker)
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you), Node 22 and
