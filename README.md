@@ -262,6 +262,17 @@ Fill in the sender, display name and app password. After reviewing the queue, se
 
 </details>
 
+<details>
+<summary><strong>Mailbox settings and limits</strong></summary>
+
+See [the example environment](.env.example) for the complete list. Keep credentials out of version control.
+
+| Setting | Meaning |
+| --- | --- |
+| `GMAIL_AUTH_MODE` | Use `imap` for mailbox checks. The default `oauth` uses the Gmail API. |
+
+</details>
+
 ## Local development (without Docker)
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you), Node 22 and
