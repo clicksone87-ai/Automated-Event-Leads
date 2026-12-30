@@ -250,6 +250,7 @@ Fill in the sender, display name and app password. After reviewing the queue, se
 | Check | Behavior |
 | --- | --- |
 | Lead | Requires `new` status, no existing draft reference and a score at or above the threshold. |
+| Event | Uses the earliest start date today or later. Past events alone cannot qualify. |
 
 </details>
 
