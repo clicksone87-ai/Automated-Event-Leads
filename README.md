@@ -364,6 +364,7 @@ Use `GET` with the [organizer router](api/routers/organizers.py). The API masks 
 | `/organizers?min_score=75` | Only leads scoring at least 75. |
 | `/organizers?need=design` | Any design need. Use `it` for technology services. |
 | `/organizers?need=landing_page` | A specific [service tag](pipeline/scoring/needs_tagger.py). |
+| `/organizers?need=asked` | Organizations with a linked request for services. |
 
 </details>
 
