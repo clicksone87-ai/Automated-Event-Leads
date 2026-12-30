@@ -281,6 +281,10 @@ See [the example environment](.env.example) for the complete list. Keep credenti
 
 </details>
 
+## API reference
+
+Use the [interactive docs](http://localhost:8000/docs) to try a request or inspect [OpenAPI](http://localhost:8000/openapi.json) for the full schema. Examples below use the default API port.
+
 ## Local development (without Docker)
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you), Node 22 and
