@@ -21,6 +21,15 @@
 
 A festival may list ten events under one contact address. Event Leads keeps the listings together under the organizer, scores the opportunity, and prepares a draft for the next eligible event. **You review and send it in Gmail.**
 
+## Quick start
+
+Use Docker with Compose v2 in a fresh checkout. The demo works without provider credentials. Run these commands from the repository root.
+
+```sh
+docker compose up -d --build
+docker compose run --rm api python -m api.create_user you@example.com
+```
+
 ## Architecture
 
 ```mermaid
@@ -56,26 +65,6 @@ flowchart LR
 ```
 
 More detail is in [docs/architecture.md](docs/architecture.md).
-
-## Quick start (Docker, no API keys needed)
-
-```bash
-cp .env.example .env        # optional for Docker; the mock run needs no secrets
-docker compose up --build
-```
-
-This starts four services:
-
-1. `db` runs Postgres 16.
-2. `pipeline` is a one-shot job. It runs `alembic upgrade head`, then `python -m pipeline.run --mock`. The mock collector generates about 1,000 realistic events, including some duplicates, TBA dates and dates that should be rejected.
-3. `api` runs FastAPI at <http://localhost:8000>. Interactive docs are at <http://localhost:8000/docs>.
-4. `dashboard` runs Next.js at <http://localhost:3000>.
-
-If ports 5432, 8000 or 3000 are already in use, choose others:
-`POSTGRES_PORT=55432 API_PORT=18000 DASHBOARD_PORT=13000 docker compose up --build`.
-
-Run `docker compose up pipeline` to run the pipeline again. Runs are idempotent: events are
-upserted by URL, and a lead's status is never overwritten.
 
 ## Local development (without Docker)
 
