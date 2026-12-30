@@ -308,6 +308,7 @@ The local Compose stack requires sign-in by default. The [dashboard](dashboard/l
 | Operation | Contract |
 | --- | --- |
 | `POST /auth/login` | Supply `email` and `password` in a JSON body. On success the response contains a session `token`. |
+| `Authorization` | Send `Bearer <token>` with event, organizer and lead requests. Keep it out of URLs. |
 
 </details>
 
