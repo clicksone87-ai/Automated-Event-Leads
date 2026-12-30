@@ -414,6 +414,7 @@ Run `uv run --project pipeline python -m pipeline.run --help` at the repository 
 | `--collectors paris_events,helsinki_events` | Choose collectors explicitly for this run. |
 | `--countries FR,FI` | Limit markets using two-letter country codes. |
 | `--langs fr,en` | Restrict the languages used to build queries. |
+| `--max-queries 8` | Limit query combinations. One combination may require several provider calls. |
 
 </details>
 
