@@ -474,6 +474,7 @@ The [usage ledger](pipeline/budget.py) tracks calls per database and counts retr
 | `APOLLO_DAILY_LIMIT`, `APOLLO_MONTHLY_LIMIT` | Both default to zero. Company enrichment also requires the collector and key. |
 | `APIFY_DAILY_LIMIT`, `APIFY_MONTHLY_LIMIT` | Defaults of 0 and 60. Review source conditions before enabling. |
 | `APIFY_MAX_CHARGE_USD` | The Apify request supplies this ceiling per actor run. Default 0.07. |
+| `APIFY_EVENTS_PER_RUN` | Limits how many discovered events the Facebook enrichment step checks. Default 5. |
 
 </details>
 
