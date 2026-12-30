@@ -484,6 +484,7 @@ The [usage ledger](pipeline/budget.py) tracks calls per database and counts retr
 | Setting | Purpose |
 | --- | --- |
 | `HUNTER_KEY` | Enables a domain lookup when the website search yields no email. |
+| `APOLLO_KEY` | Provides company information when `apollo_companies` is enabled. |
 
 </details>
 
