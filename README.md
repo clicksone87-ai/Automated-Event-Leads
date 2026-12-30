@@ -563,5 +563,6 @@ Start with `docker compose --profile auto ps` and check the service associated w
 | Symptom | First check |
 | --- | --- |
 | No events after setup | The default stack starts the web services and applies migrations. Run the mock job once in a clean demo database or import a live feed. |
+| Empty email queue | Use **All organizers** first. Check the next event, lead status, draft history and contact restrictions. |
 
 </details>
