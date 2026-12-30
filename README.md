@@ -370,6 +370,17 @@ Use `GET` with the [organizer router](api/routers/organizers.py). The API masks 
 
 </details>
 
+<details>
+<summary><strong>Lead history and updates</strong></summary>
+
+Use a test record for writes. The [lead router](api/routers/leads.py) and [schemas](api/schemas.py) specify the accepted fields.
+
+| Request | Behavior |
+| --- | --- |
+| `GET /leads` | Returns lead records in descending score order. |
+
+</details>
+
 ## Local development (without Docker)
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you), Node 22 and
