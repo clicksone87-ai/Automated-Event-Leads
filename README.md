@@ -551,5 +551,6 @@ Run Python commands from the repository root. Run npm commands in `dashboard/` a
 | API tests | `uv run --project api pytest api/tests -q` |
 | Python quality | `uv run --project pipeline ruff check pipeline api` and `uv run --project pipeline ruff format --check pipeline api` |
 | Dashboard | `npm run lint`, `npm run typecheck` and `npm run build` |
+| Local access | `node --test tests/local-access.mjs` on a test stack with login disabled. Set `DASHBOARD_TEST_URL` and `API_TEST_URL` for cross-checks. |
 
 </details>
