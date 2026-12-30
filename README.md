@@ -491,6 +491,7 @@ The [usage ledger](pipeline/budget.py) tracks calls per database and counts retr
 | `SHEETS_CLIENT_ID`, `SHEETS_CLIENT_SECRET`, `SHEETS_REFRESH_TOKEN` | OAuth credentials for optional Sheets sync. |
 | `SHEETS_SPREADSHEET_ID`, `SHEETS_WORKSHEET` | Select the destination and worksheet. The tab defaults to `Leads`. |
 | `SLACK_WEBHOOK_URL` | Private destination for run alerts when notifications are enabled. |
+| `RESEND_API_KEY`, `ALERT_EMAIL_FROM`, `ALERT_EMAIL_TO` | Deliver operational alerts to the configured team address. Lead outreach stays in Gmail Drafts. |
 
 </details>
 
