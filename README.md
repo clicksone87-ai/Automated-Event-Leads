@@ -215,6 +215,7 @@ docker compose --profile auto logs --tail 50 scheduler
 | Continuous search | Enabling continuous mode replaces the daily timer. The scheduler rotates through batches of eight queries within the available budget. |
 | City feeds | In continuous mode, a successful import runs once per UTC day. Failed or incomplete attempts can retry after an hour. |
 | IMAP queue | In continuous mode, the worker checks on startup and waits five minutes after each check. It can run independently of collection. |
+| Configuration changes | After editing `.env`, run `docker compose --profile auto up -d --force-recreate scheduler`. Check local overrides if the behavior differs. |
 
 </details>
 
