@@ -311,6 +311,7 @@ The local Compose stack requires sign-in by default. The [dashboard](dashboard/l
 | `Authorization` | Send `Bearer <token>` with event, organizer and lead requests. Keep it out of URLs. |
 | `POST /auth/logout` | Send the session bearer token to end that session. A successful response has status 204. |
 | List responses | `items` holds the current page. `total` counts all matches. `limit` and `offset` describe the slice. |
+| `limit=100` | Page size defaults to 50. The API accepts values from 1 to 500. |
 
 </details>
 
