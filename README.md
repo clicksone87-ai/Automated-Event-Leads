@@ -77,6 +77,7 @@ Start in **Overview** to see how many events the last run added or updated. The 
 | **Events** · `/events` | Upcoming events that have yet to be used in a draft. |
 | **Latest events** · `/events?view=latest` | All saved listings ordered by import time, including past events. |
 | **All upcoming** · `/events?view=upcoming` | Upcoming listings across both the inbox and draft history. |
+| **Draft events** · `/drafts/events` | Events that supplied the context for a draft. |
 
 </details>
 
