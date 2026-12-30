@@ -454,6 +454,7 @@ Run `uv run --project pipeline python -m pipeline.run --help` at the repository 
 | `SERPAPI_KEY` | Used for SerpAPI web and event queries. |
 | `SERPAPI_SYNC_FREE_PLAN` | When enabled, continuous mode verifies the active free balance. Unverified balances pause SerpAPI searches. |
 | `REQUEST_DELAY_SECONDS` | Minimum request spacing for the shared fetcher. Default 1.5 seconds. |
+| `MAX_RETRIES` | Default 3 retries for eligible network errors and response codes. |
 
 </details>
 
