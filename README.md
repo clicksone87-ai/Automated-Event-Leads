@@ -331,6 +331,7 @@ These examples use `GET`. Combine query parameters with `&`. The [event router](
 | `/events?moved_to_drafts=true` | Events that have been used for a recorded draft. |
 | `/events?q=festival` | Case-insensitive title search, up to 200 characters. |
 | `/events?region=Europe` | Listings in a specific region. |
+| `/events?country=FR` | Events in France. |
 
 </details>
 
