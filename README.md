@@ -75,6 +75,7 @@ Start in **Overview** to see how many events the last run added or updated. The 
 | View | What you can find |
 | --- | --- |
 | **Events** · `/events` | Upcoming events that have yet to be used in a draft. |
+| **Latest events** · `/events?view=latest` | All saved listings ordered by import time, including past events. |
 
 </details>
 
