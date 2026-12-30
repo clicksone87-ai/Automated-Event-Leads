@@ -316,6 +316,17 @@ The local Compose stack requires sign-in by default. The [dashboard](dashboard/l
 
 </details>
 
+<details>
+<summary><strong>Events, filters and statistics</strong></summary>
+
+These examples use `GET`. Combine query parameters with `&`. The [event router](api/routers/events.py) defines the supported filters.
+
+| Request | Result |
+| --- | --- |
+| `/events` | All saved listings, with the earliest dated events first. |
+
+</details>
+
 ## Local development (without Docker)
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you), Node 22 and
