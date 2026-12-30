@@ -82,6 +82,15 @@ Start in **Overview** to see how many events the last run added or updated. The 
 
 </details>
 
+<details>
+<summary><strong>Preview the events inbox</strong></summary>
+
+Filter by date, country or keyword. Event titles open the source listing. Organizer names open the matching record in the CRM.
+
+![Sample events with a date filter, source titles and organizer links](docs/images/events.png)
+
+</details>
+
 ## Local development (without Docker)
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you), Node 22 and
