@@ -100,6 +100,7 @@ Filter by date, country or keyword. Event titles open the source listing. Organi
 | **Organizers** · `/organizers` | Review new organizers with an upcoming event, an email address and no recorded draft. |
 | **All organizers** · `/organizers?view=all` | Find a specific organization even when the email queue is empty. |
 | **Leads with email** · `/leads?has_email=true` | Review records with stored email addresses, including draft history. |
+| **Leads with phone** · `/leads?has_phone=true` | See the full list of leads with stored phone numbers. |
 
 </details>
 
