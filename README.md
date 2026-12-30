@@ -403,6 +403,17 @@ Use a test record for writes. The [lead router](api/routers/leads.py) and [schem
 
 Use [.env.example](.env.example) as a starting point. Values set on the running process take precedence over the local file. Docker Compose can also supply service-specific overrides. Keep the real `.env`, contact exports and database backups private.
 
+<details>
+<summary><strong>Pipeline command reference</strong></summary>
+
+Run `uv run --project pipeline python -m pipeline.run --help` at the repository root. Each flag below applies to one invocation.
+
+| Flag | Effect |
+| --- | --- |
+| `--mock` | Generate sample events and bypass enrichment, Gmail and Sheets. Add `--no-alerts` if alerts are configured. |
+
+</details>
+
 ## Local development (without Docker)
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you), Node 22 and
