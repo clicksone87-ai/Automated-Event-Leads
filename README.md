@@ -341,6 +341,17 @@ These examples use `GET`. Combine query parameters with `&`. The [event router](
 
 </details>
 
+<details>
+<summary><strong>Organizers and contacts</strong></summary>
+
+Use `GET` with the [organizer router](api/routers/organizers.py). The API masks blocked email addresses and phone numbers.
+
+| Request | Result |
+| --- | --- |
+| `/organizers` | All organizers, including records that have no lead. |
+
+</details>
+
 ## Local development (without Docker)
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you), Node 22 and
