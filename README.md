@@ -271,6 +271,7 @@ See [the example environment](.env.example) for the complete list. Keep credenti
 | --- | --- |
 | `GMAIL_AUTH_MODE` | Use `imap` for mailbox checks. The default `oauth` uses the Gmail API. |
 | `GMAIL_SENDER` | Mailbox address used for the draft and to exclude self-addressed outreach. |
+| `GMAIL_SENDER_NAME` | Display name in the message. The template uses the mailbox address if the name is blank. |
 
 </details>
 
