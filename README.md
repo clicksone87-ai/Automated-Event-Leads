@@ -312,6 +312,7 @@ The local Compose stack requires sign-in by default. The [dashboard](dashboard/l
 | `POST /auth/logout` | Send the session bearer token to end that session. A successful response has status 204. |
 | List responses | `items` holds the current page. `total` counts all matches. `limit` and `offset` describe the slice. |
 | `limit=100` | Page size defaults to 50. The API accepts values from 1 to 500. |
+| `offset=100` | Skip the first 100 matches. Keep filters and sort order unchanged between pages. |
 
 </details>
 
