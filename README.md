@@ -254,6 +254,7 @@ Fill in the sender, display name and app password. After reviewing the queue, se
 | No event | `DRAFT_WITHOUT_EVENT=true` allows an introduction when the organizer has no linked events. It leaves out event details. |
 | Recipient | Selects the first valid email. Skips the sender, automated inboxes and malformed addresses. |
 | Consent | The [eligibility rules](pipeline/outreach/eligibility.py) exclude DE, AT and AE and the corresponding email suffixes. |
+| Suppression | The [blocklist](pipeline/outreach/do_not_contact.py) takes priority over score and event timing. |
 
 </details>
 
