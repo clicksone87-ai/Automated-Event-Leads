@@ -91,6 +91,15 @@ Filter by date, country or keyword. Event titles open the source listing. Organi
 
 </details>
 
+<details>
+<summary><strong>Lead and contact views</strong></summary>
+
+| View | When to use it |
+| --- | --- |
+| **All leads** · `/leads` | Find older leads, including those with no upcoming event or public contact details. |
+
+</details>
+
 ## Local development (without Docker)
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you), Node 22 and
