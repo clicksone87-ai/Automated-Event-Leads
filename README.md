@@ -355,6 +355,7 @@ Use `GET` with the [organizer router](api/routers/organizers.py). The API masks 
 | `/organizers?country=ES&status=new` | Spanish organizers whose leads are still new. |
 | `/organizers?has_lead=true` | Organizer records linked to leads, even without an upcoming event. |
 | `/organizers?has_contact=true` | Records with a stored email address or phone number. |
+| `/organizers?has_lead=true&has_contact=false` | Leads that need contact research. |
 
 </details>
 
