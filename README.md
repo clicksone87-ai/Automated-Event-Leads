@@ -10,6 +10,9 @@
 
 <p align="center">
   <a href="https://github.com/clicksone87-ai/Automated-Event-Leads/actions/workflows/ci.yml"><img src="https://github.com/clicksone87-ai/Automated-Event-Leads/actions/workflows/ci.yml/badge.svg?branch=main" alt="Continuous integration on main"></a>
+  <img src="https://img.shields.io/badge/Python-3.12-67509B?labelColor=242031" alt="Python 3.12">
+  <img src="https://img.shields.io/badge/Next.js-15-67509B?labelColor=242031" alt="Next.js 15">
+  <img src="https://img.shields.io/badge/PostgreSQL-16-67509B?labelColor=242031" alt="PostgreSQL 16">
 </p>
 
 ## Architecture
