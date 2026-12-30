@@ -148,6 +148,15 @@ An explicit [service request](pipeline/it_requests.py) can lift the final score 
 
 Use a database without demo records for live outreach. Check the [source policies](docs/sources-and-terms.md) before enabling a provider. The Paris and Helsinki collectors read public listings directly and can run when the search balance is zero.
 
+For a first import, create `.env` from the example and run this command in Bash. In PowerShell, join the lines and remove the trailing backslashes. This job writes to PostgreSQL and skips website enrichment, Gmail, Sheets and alerts. Pause any separate scheduler first.
+
+```sh
+docker compose --profile live run --rm --build pipeline-live \
+  python -m pipeline.run --collectors paris_events,helsinki_events \
+  --countries FR,FI --skip-enrich --skip-contacts \
+  --skip-drafts --skip-sheets --no-alerts
+```
+
 ## Local development (without Docker)
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you), Node 22 and
