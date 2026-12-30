@@ -128,6 +128,17 @@ Choose a status and press **Save**. The dashboard lets you correct a status late
 
 </details>
 
+<details>
+<summary><strong>How the 100-point lead score works</strong></summary>
+
+The [scoring function](pipeline/scoring/lead_score.py) stores the contribution of each signal. A high score helps prioritize review.
+
+| Signal | Points | Rule |
+| --- | --- | --- |
+| Time to next event | 35 | Full weight at 15–90 days. The factor is 0.5 for days 0–14, 0.7 for days 91–180 and 0.4 beyond that. No upcoming date scores zero. |
+
+</details>
+
 ## Local development (without Docker)
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you), Node 22 and
