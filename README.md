@@ -252,6 +252,7 @@ Fill in the sender, display name and app password. After reviewing the queue, se
 | Lead | Requires `new` status, no existing draft reference and a score at or above the threshold. |
 | Event | Uses the earliest start date today or later. Past events alone cannot qualify. |
 | No event | `DRAFT_WITHOUT_EVENT=true` allows an introduction when the organizer has no linked events. It leaves out event details. |
+| Recipient | Selects the first valid email. Skips the sender, automated inboxes and malformed addresses. |
 
 </details>
 
