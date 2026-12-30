@@ -439,6 +439,7 @@ Run `uv run --project pipeline python -m pipeline.run --help` at the repository 
 | `API_URL` | Next.js uses this server-side address. It defaults to `http://localhost:8000` outside Docker. |
 | `API_CORS_ORIGINS` | Comma-separated browser origins. Compose derives its origin from the dashboard port. |
 | `COOKIE_SECURE` | Set to `true` for HTTPS sessions. Local HTTP development defaults to `false`. |
+| `RUN_HOUR_UTC` | Hour from 0 to 23 in daily mode. Defaults to 2. |
 
 </details>
 
