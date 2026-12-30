@@ -427,6 +427,15 @@ Run `uv run --project pipeline python -m pipeline.run --help` at the repository 
 
 </details>
 
+<details>
+<summary><strong>Storage, login and service settings</strong></summary>
+
+| Setting | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Connection string for local Python processes. Compose supplies a separate internal URL to services. |
+
+</details>
+
 ## Local development (without Docker)
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you), Node 22 and
