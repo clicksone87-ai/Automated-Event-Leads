@@ -285,6 +285,21 @@ See [the example environment](.env.example) for the complete list. Keep credenti
 
 Use the [interactive docs](http://localhost:8000/docs) to try a request or inspect [OpenAPI](http://localhost:8000/openapi.json) for the full schema. Examples below use the default API port.
 
+<details>
+<summary><strong>Check the database connection</strong></summary>
+
+Run this against the API to verify that it can reach PostgreSQL.
+
+```sh
+curl -fsS http://localhost:8000/health
+```
+
+```json
+{"status":"ok"}
+```
+
+</details>
+
 ## Local development (without Docker)
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you), Node 22 and
