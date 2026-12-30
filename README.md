@@ -122,6 +122,7 @@ Choose a status and press **Save**. The dashboard lets you correct a status late
 | `new` | The lead can qualify for a draft. Creating a draft leaves the lead in this state. |
 | `contacted` | Use after sending. The first transition records the contact time. |
 | `replied` | Record an answer manually with IMAP. The OAuth integration can also detect replies on linked threads. |
+| `closed` | Keep the record in history and exclude it from new drafting. |
 
 </details>
 
