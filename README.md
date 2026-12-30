@@ -421,6 +421,7 @@ Run `uv run --project pipeline python -m pipeline.run --help` at the repository 
 | `--skip-drafts` | Bypass the Gmail integration for this process. A separate scheduler remains active. |
 | `--skip-sheets` | Keep this run from copying leads to a spreadsheet. |
 | `--no-alerts` | Skip operational email and Slack alerts for this run. |
+| `--browser-fallback` | Allow the optional Playwright renderer for supported page fetches. Install the browser extra and Chromium first. |
 
 </details>
 
