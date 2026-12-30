@@ -140,6 +140,8 @@ The [scoring function](pipeline/scoring/lead_score.py) stores the contribution o
 | Service needs | 20 | Five points per distinct recognized need, capped at four. |
 | Website | 15 | Awarded for an independent website. A social profile alone earns zero. |
 
+An explicit [service request](pipeline/it_requests.py) can lift the final score above this calculation. The stored `request` value shows the extra points.
+
 </details>
 
 ## Local development (without Docker)
