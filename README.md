@@ -183,6 +183,7 @@ Both sources require a start date at least 14 days away, a named organization an
 | URL match | The [cleaner](pipeline/cleaner/dedupe.py) compares canonical URLs after removing tracking noise. |
 | Title match | Within a run, the same city and start date allow a fuzzy title comparison with a default threshold of 90. |
 | Repeat import | The [repository](pipeline/db/repository.py) updates an existing event by URL. New URLs can create new records. |
+| Lead creation | An organizer with only a phone number can appear in the phone queue before a lead exists. |
 
 </details>
 
