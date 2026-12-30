@@ -353,6 +353,7 @@ Use `GET` with the [organizer router](api/routers/organizers.py). The API masks 
 | `/organizers?organizer_id=42` | An exact match in the standard list response. |
 | `/organizers?q=studio` | Names containing “studio”, ignoring case. |
 | `/organizers?country=ES&status=new` | Spanish organizers whose leads are still new. |
+| `/organizers?has_lead=true` | Organizer records linked to leads, even without an upcoming event. |
 
 </details>
 
