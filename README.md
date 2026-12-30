@@ -359,6 +359,7 @@ Use `GET` with the [organizer router](api/routers/organizers.py). The API masks 
 | `/organizers?has_email=true` | Organizers with at least one stored email. |
 | `/organizers?has_phone=true&has_email=false` | Phone contacts without an email address. |
 | `/organizers?phone_ready=true` | Records eligible for a prepared phone message. |
+| `/organizers?drafted=false` | Candidates for upcoming events before Gmail checks and the configured score threshold. |
 
 </details>
 
