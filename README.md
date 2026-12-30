@@ -382,6 +382,7 @@ Use a test record for writes. The [lead router](api/routers/leads.py) and [schem
 | `GET /leads/42` | Returns needs, score breakdown, notes and the draft reference for a lead ID. |
 | `GET /leads/draft-allowance` | `used` counts reserved slots for the day. `limit` is the configured daily allowance. |
 | `PATCH /leads/42` | Send `{"status":"contacted"}` to record outreach. |
+| `PATCH /leads/42` | Send `{"notes":"Call after the program is published."}` to change notes independently of status. |
 
 </details>
 
