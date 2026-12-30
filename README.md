@@ -65,41 +65,9 @@ These are the host ports in [docker-compose.yml](docker-compose.yml). Run `docke
 
 </details>
 
-## Architecture
+## Using the dashboard
 
-```mermaid
-flowchart LR
-  subgraph sources["Sources"]
-    MK["Mock collector<br/>(local dev)"]
-    SP["SerpAPI<br/>Google Events"]
-    RD["Reddit Data API"]
-    EB["Eventbrite API<br/>(found via SerpAPI)"]
-    LU["Luma event pages<br/>(off by default)"]
-  end
-
-  subgraph pipeline["pipeline/ (GitHub Actions cron, 02:00 UTC)"]
-    C["collectors"] --> N["cleaner.normalize<br/>dates, geo, TBA"]
-    N --> D["cleaner.dedupe<br/>URL + fuzzy match"]
-    D --> E["enricher.organizer<br/>event page / JSON-LD"]
-    E --> U1["upsert events and organizers"]
-    U1 --> CT["enricher.contacts<br/>site contact page, Hunter"]
-    CT --> S["scoring<br/>needs tags + lead score"]
-    S --> U2["upsert leads"]
-    U2 --> G["outreach.gmail_drafts"]
-    U2 --> X["exports.sheets_sync"]
-    U2 --> A["alerts"]
-  end
-
-  sources --> C
-  U1 & U2 --> PG[("Postgres<br/>(Docker)")]
-  PG --> API["api/ FastAPI"]
-  API --> DASH["dashboard/ Next.js"]
-  G --> GM["Gmail drafts<br/>(human reviews and sends)"]
-  X --> GS["Google Sheets"]
-  A --> AL["Slack / Resend email"]
-```
-
-More detail is in [docs/architecture.md](docs/architecture.md).
+Start in **Overview** to see how many events the last run added or updated. The totals cover the full database.
 
 ## Local development (without Docker)
 
