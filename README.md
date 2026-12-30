@@ -393,6 +393,7 @@ Use a test record for writes. The [lead router](api/routers/leads.py) and [schem
 | Status | What to check |
 | --- | --- |
 | `401` | Check the session or API token. On the login route, verify the email and password. |
+| `404` | Check the resource type and ID against a fresh list response. |
 
 </details>
 
