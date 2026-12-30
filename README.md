@@ -337,6 +337,7 @@ These examples use `GET`. Combine query parameters with `&`. The [event router](
 | `/events?status=replied` | Events whose organizer has a lead marked as replied. |
 | `/events?sort=score&order=desc` | Highest lead scores first. Also supports `title`, `city`, `country`, `keyword`, `start_date` and `created_at`. |
 | `/events/facets` | Available countries, regions, keywords and lead statuses. |
+| `/events/stats?country=FR` | Filtered event totals, month counts and cities. Lead status counts, average lead score and last-run figures remain global. |
 
 </details>
 
